@@ -17,10 +17,13 @@ class MerchantLeadController extends Controller
         $validated = $request->validate([
             'owner_name' => 'required|string|max:120',
             'store_name' => 'required|string|max:150',
-            'phone' => 'required|string|min:8|max:30',
+            'phone' => ['required', 'string', 'regex:/^(010|011|012|015)[0-9]{8}$/'],
             'merchant_type' => 'nullable|in:HOME_KITCHEN,RESTAURANT,RETAIL_SHOP',
-            'city' => 'nullable|string|max:120',
+            'city' => 'required|string|max:120',
             'notes' => 'nullable|string|max:1000',
+        ], [
+            'phone.regex' => 'من فضلك أدخل رقم موبايل مصري صحيح مكون من 11 رقم يبدأ بـ 010 أو 011 أو 012 أو 015.',
+            'city.required' => 'من فضلك اختر المحافظة.',
         ]);
 
         $lead = MerchantLead::create([

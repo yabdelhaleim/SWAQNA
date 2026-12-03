@@ -23,6 +23,38 @@ import {
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL || "https://api.swaqna.remotelly1.site/api/v1";
 
+const EGYPT_GOVERNORATES = [
+  "القاهرة",
+  "الجيزة",
+  "الإسكندرية",
+  "القليوبية",
+  "الدقهلية",
+  "الشرقية",
+  "الغربية",
+  "المنوفية",
+  "البحيرة",
+  "كفر الشيخ",
+  "دمياط",
+  "بورسعيد",
+  "الإسماعيلية",
+  "السويس",
+  "الفيوم",
+  "بني سويف",
+  "المنيا",
+  "أسيوط",
+  "سوهاج",
+  "قنا",
+  "الأقصر",
+  "أسوان",
+  "البحر الأحمر",
+  "مطروح",
+  "شمال سيناء",
+  "جنوب سيناء",
+  "الوادي الجديد",
+];
+
+const EGYPT_PHONE_REGEX = /^(010|011|012|015)[0-9]{8}$/;
+
 type MerchantType = "RESTAURANT" | "HOME_KITCHEN" | "RETAIL_SHOP";
 
 export default function LandingPage() {
@@ -41,8 +73,22 @@ export default function LandingPage() {
     e.preventDefault();
     setErrorMsg(null);
 
-    if (!ownerName.trim() || !storeName.trim() || !phone.trim()) {
+    const normalizedPhone = phone.replace(/\s+/g, "").replace(/^\+?20/, "0");
+
+    if (!ownerName.trim() || !storeName.trim() || !normalizedPhone) {
       setErrorMsg("من فضلك املأ الاسم واسم المتجر ورقم الموبايل.");
+      return;
+    }
+
+    if (!EGYPT_PHONE_REGEX.test(normalizedPhone)) {
+      setErrorMsg(
+        "رقم الموبايل غير صحيح. يجب أن يكون 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015."
+      );
+      return;
+    }
+
+    if (!city) {
+      setErrorMsg("من فضلك اختر المحافظة.");
       return;
     }
 
@@ -57,9 +103,9 @@ export default function LandingPage() {
         body: JSON.stringify({
           owner_name: ownerName.trim(),
           store_name: storeName.trim(),
-          phone: phone.trim(),
+          phone: normalizedPhone,
           merchant_type: merchantType,
-          city: city.trim() || undefined,
+          city,
           notes: notes.trim() || undefined,
         }),
       });
@@ -410,8 +456,12 @@ export default function LandingPage() {
                         type="tel"
                         required
                         dir="ltr"
+                        maxLength={11}
+                        inputMode="numeric"
                         value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
+                        onChange={(e) =>
+                          setPhone(e.target.value.replace(/[^0-9]/g, "").slice(0, 11))
+                        }
                         placeholder="01012345678"
                         className="w-full pr-10 pl-4 py-3 rounded-xl bg-swaqna-surface border border-swaqna-border text-white placeholder-gray-500 text-sm text-right focus:outline-none focus:border-swaqna-teal"
                       />
@@ -420,17 +470,23 @@ export default function LandingPage() {
 
                   <div>
                     <label className="block text-sm font-bold text-gray-200 mb-1.5">
-                      المدينة / المنطقة
+                      المحافظة *
                     </label>
                     <div className="relative">
-                      <MapPin className="w-4 h-4 text-gray-500 absolute right-3.5 top-1/2 -translate-y-1/2" />
-                      <input
-                        type="text"
+                      <MapPin className="w-4 h-4 text-gray-500 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <select
+                        required
                         value={city}
                         onChange={(e) => setCity(e.target.value)}
-                        placeholder="مثال: المعادي، القاهرة"
-                        className="w-full pr-10 pl-4 py-3 rounded-xl bg-swaqna-surface border border-swaqna-border text-white placeholder-gray-500 text-sm focus:outline-none focus:border-swaqna-teal"
-                      />
+                        className="w-full pr-10 pl-4 py-3 rounded-xl bg-swaqna-surface border border-swaqna-border text-white text-sm focus:outline-none focus:border-swaqna-teal"
+                      >
+                        <option value="">اختر المحافظة...</option>
+                        {EGYPT_GOVERNORATES.map((gov) => (
+                          <option key={gov} value={gov}>
+                            {gov}
+                          </option>
+                        ))}
+                      </select>
                     </div>
                   </div>
                 </div>
