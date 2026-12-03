@@ -394,6 +394,22 @@ export default function AdminPage() {
   const pendingMerchantsCount = merchants.filter((m) => m.status === "PENDING").length;
   const liveOrdersCount = orders.filter((o) => o.status !== "delivered" && o.status !== "cancelled").length;
   const pendingWithdrawalsCount = withdrawals.filter((w) => w.status === "PENDING").length;
+  const [newLeadsCount, setNewLeadsCount] = useState(0);
+
+  useEffect(() => {
+    if (!token) return;
+    const api = process.env.NEXT_PUBLIC_API_URL || "https://api.swaqna.remotelly1.site/api/v1";
+    fetch(`${api}/admin/leads`, {
+      headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+    })
+      .then((r) => r.json())
+      .then((json) => {
+        if (Array.isArray(json?.data)) {
+          setNewLeadsCount(json.data.filter((l: { status: string }) => l.status === "NEW").length);
+        }
+      })
+      .catch(() => {});
+  }, [token, activeTab]);
   const totalSales = orders.reduce((sum, o) => sum + o.total_amount, 0);
   const platformCommission = orders.reduce((sum, o) => sum + o.platform_commission, 0);
 
@@ -421,6 +437,7 @@ export default function AdminPage() {
         pendingMerchantsCount={pendingMerchantsCount}
         liveOrdersCount={liveOrdersCount}
         pendingWithdrawalsCount={pendingWithdrawalsCount}
+        newLeadsCount={newLeadsCount}
       >
         {activeTab === "overview" && (
           <AdminOverviewView

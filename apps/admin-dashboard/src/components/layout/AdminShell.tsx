@@ -28,6 +28,7 @@ interface AdminShellProps {
   pendingMerchantsCount: number;
   liveOrdersCount: number;
   pendingWithdrawalsCount: number;
+  newLeadsCount?: number;
   children: React.ReactNode;
 }
 
@@ -39,6 +40,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
   pendingMerchantsCount,
   liveOrdersCount,
   pendingWithdrawalsCount,
+  newLeadsCount = 0,
   children,
 }) => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -88,7 +90,8 @@ export const AdminShell: React.FC<AdminShellProps> = ({
       id: "leads",
       label: "طلبات الانضمام",
       icon: UserPlus,
-      badge: null,
+      badge: newLeadsCount > 0 ? `${newLeadsCount} جديد` : null,
+      badgeColor: "bg-rose-500/20 text-rose-400 border border-rose-500/30",
     },
   ];
 
