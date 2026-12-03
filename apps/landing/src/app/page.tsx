@@ -167,8 +167,11 @@ export default function LandingPage() {
                 <span className="inline-block text-xs font-extrabold px-3 py-1 rounded-full bg-[#132B2A] border border-[#26A69A]/40 text-[#FFB800]">
                   لقطة في كل حاجة — بوابة الشركاء
                 </span>
-                <h1 className="font-kufi text-3xl sm:text-5xl font-bold leading-[1.25] text-white">
-                  بيع أكلك ومنتجاتك بالفيديو.. وخلي زباين منطقتك تطلب في ثواني
+                <h1 className="font-kufi text-3xl sm:text-5xl font-bold leading-[1.3] text-[#FFB800]">
+                  بيع أكلك ومنتجاتك{" "}
+                  <span className="text-[#E53935]">بالفيديو..</span> وخلي زباين
+                  منطقتك{" "}
+                  <span className="text-[#E53935]">تطلب في ثواني</span>
                 </h1>
                 <p className="text-[#B6C8C6] text-base leading-relaxed">
                   سجّل متجرك أو مطعمك في سوقنا مجاناً، واعرض شغلك بفيديوهات
