@@ -132,15 +132,15 @@ export default function LandingPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#0E1113] text-[#F4F6F8]">
+    <div className="min-h-screen flex flex-col bg-[#0B1A19] text-[#F4F6F8]">
       {/* Top Bar */}
-      <header className="border-b border-[#22282D] bg-[#0E1113]">
+      <header className="border-b border-[#1D3B39] bg-[#0B1A19]/95 backdrop-blur-md sticky top-0 z-40">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <img
               src="/images/swaqna-icon.png"
               alt="سوقنا"
-              className="w-9 h-9 rounded-lg object-cover"
+              className="w-9 h-9 rounded-lg object-cover border border-[#26A69A]/30"
             />
             <img
               src="/images/swaqna-logo.svg"
@@ -148,106 +148,107 @@ export default function LandingPage() {
               className="h-6 w-auto"
             />
           </div>
-          <span className="text-xs font-bold text-[#9AA4AE]">
-            تسجيل الشركاء والتجار — مصر
-          </span>
+          <a
+            href="#register-form"
+            className="px-4 py-2 rounded-xl bg-[#D92D20] hover:bg-[#B91C1C] text-white text-xs sm:text-sm font-bold transition-colors"
+          >
+            سجّل متجرك الآن
+          </a>
         </div>
       </header>
 
-      {/* Main Split Section: Pitch on Right, Form on Left */}
       <main className="flex-1">
-        <section className="max-w-6xl mx-auto px-4 sm:px-6 py-10 lg:py-16">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
-            {/* Right Column: Direct Egyptian Pitch */}
-            <div className="lg:col-span-6 space-y-8 pt-2">
+        {/* Hero + Form Split */}
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 py-10 lg:py-14">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+            {/* Right: Headline + Animated Showcase Images */}
+            <div className="lg:col-span-6 space-y-7">
               <div className="space-y-4">
-                <p className="text-sm font-extrabold text-[#26A69A] tracking-wide">
-                  منصة سوقنا للتجار
-                </p>
-                <h1 className="text-3xl sm:text-5xl font-black leading-[1.2] text-white">
-                  خلّي زباين منطقتك يشوفوا شغلك فيديو.. ويطلبوا في ثواني.
+                <span className="inline-block text-xs font-extrabold px-3 py-1 rounded-full bg-[#132B2A] border border-[#26A69A]/40 text-[#FFB800]">
+                  لقطة في كل حاجة — بوابة الشركاء
+                </span>
+                <h1 className="font-kufi text-3xl sm:text-5xl font-bold leading-[1.25] text-white">
+                  بيع أكلك ومنتجاتك بالفيديو.. وخلي زباين منطقتك تطلب في ثواني
                 </h1>
-                <p className="text-[#A8B2BC] text-base sm:text-lg leading-relaxed">
-                  بدل الصور الثابتة والمصاريف العالية على الإعلانات، في سوقنا
-                  بتعرض أطباقك ومنتجاتك في فيديوهات قصيرة (Reels) قدام الناس
-                  القريبة منك، والطلب بيوصلك مباشرة على لوحة التحكم.
+                <p className="text-[#B6C8C6] text-base leading-relaxed">
+                  سجّل متجرك أو مطعمك في سوقنا مجاناً، واعرض شغلك بفيديوهات
+                  قصيرة بتوصل للعملاء حواليك، مع لوحة تحكم كاملة للطلبات والأرباح.
                 </p>
               </div>
 
-              {/* Clean Checklist */}
-              <div className="space-y-3.5 pt-2 border-t border-[#22282D]">
+              {/* Animated App Showcase */}
+              <div className="relative grid grid-cols-12 gap-4 items-center pt-2">
+                <div className="col-span-7 animate-float-slow">
+                  <div className="rounded-2xl overflow-hidden border-2 border-[#26A69A]/35 shadow-2xl bg-[#132B2A]">
+                    <img
+                      src="/images/hero-showcase.jpg"
+                      alt="تطبيق سوقنا"
+                      className="w-full h-auto object-cover hover:scale-[1.03] transition-transform duration-500"
+                    />
+                  </div>
+                </div>
+                <div className="col-span-5 animate-float-delayed">
+                  <div className="rounded-2xl overflow-hidden border-2 border-[#FFB800]/40 shadow-2xl bg-[#132B2A]">
+                    <img
+                      src="/images/app-reels.jpg"
+                      alt="فيديوهات الريلز في سوقنا"
+                      className="w-full h-auto object-cover hover:scale-[1.03] transition-transform duration-500"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Quick Benefits */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                 {[
-                  "التسجيل مجاني بالكامل وبدون أي رسوم اشتراك شهرية",
-                  "لوحة تحكم سهلة لمتابعة الطلبات، المنيو، والمحفظة لحظة بلحظة",
-                  "توصيل مرن: اختار التوصيل الخاص بيك أو شبكة مناديب سوقنا",
-                  "فريقنا بيتواصل معاك ويساعدك في تجهيز حسابك وأول فيديو",
-                ].map((line, i) => (
-                  <div key={i} className="flex items-start gap-3">
-                    <span className="w-5 h-5 rounded-full bg-[#26A69A]/15 text-[#26A69A] flex items-center justify-center shrink-0 mt-0.5">
+                  "التسجيل مجاني بدون اشتراك شهري",
+                  "لوحة تحكم لحظية للطلبات والمنيو",
+                  "توصيل خاص بيك أو عبر مناديب سوقنا",
+                  "متابعة الأرباح والمحفظة بوضوح",
+                ].map((item, idx) => (
+                  <div
+                    key={idx}
+                    className="flex items-center gap-2.5 p-3 rounded-xl bg-[#132B2A]/80 border border-[#1D3B39]"
+                  >
+                    <span className="w-5 h-5 rounded-full bg-[#D92D20] text-white flex items-center justify-center shrink-0">
                       <Check className="w-3.5 h-3.5 stroke-[3]" />
                     </span>
-                    <span className="text-sm sm:text-base text-[#D7DEE4]">
-                      {line}
+                    <span className="text-xs sm:text-sm font-semibold text-[#E4ECEB]">
+                      {item}
                     </span>
                   </div>
                 ))}
               </div>
-
-              {/* Simple 3-Step Strip */}
-              <div className="pt-4">
-                <p className="text-xs font-bold text-[#7F8A94] mb-3">
-                  إزاي بتبدأ معانا؟
-                </p>
-                <div className="grid grid-cols-3 gap-3">
-                  {[
-                    { n: "1", t: "سجّل بياناتك" },
-                    { n: "2", t: "نكلمك نفعّلك" },
-                    { n: "3", t: "ابدأ استقبل طلبات" },
-                  ].map((s) => (
-                    <div
-                      key={s.n}
-                      className="p-3.5 rounded-xl bg-[#15191D] border border-[#22282D]"
-                    >
-                      <div className="text-xs font-black text-[#E8521A] mb-1">
-                        0{s.n}
-                      </div>
-                      <div className="text-xs sm:text-sm font-bold text-white">
-                        {s.t}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
             </div>
 
-            {/* Left Column: Registration Card */}
-            <div className="lg:col-span-6">
-              <div className="p-6 sm:p-8 rounded-2xl bg-[#15191D] border border-[#262D34] shadow-xl">
-                <div className="mb-6 pb-4 border-b border-[#22282D]">
-                  <h2 className="text-xl sm:text-2xl font-black text-white">
+            {/* Left: Registration Form */}
+            <div id="register-form" className="lg:col-span-6">
+              <div className="p-6 sm:p-8 rounded-2xl bg-[#132B2A] border border-[#1F4441] shadow-2xl">
+                <div className="mb-6 pb-4 border-b border-[#1F4441]">
+                  <h2 className="font-kufi text-2xl sm:text-3xl font-bold text-white">
                     سجّل متجرك الآن
                   </h2>
-                  <p className="text-xs sm:text-sm text-[#8F99A3] mt-1">
-                    اكتب بياناتك وهيتواصل معاك مسؤول التفعيل خلال 24 ساعة
+                  <p className="text-xs sm:text-sm text-[#A5B8B6] mt-1">
+                    املأ بياناتك وهيتواصل معاك فريق سوقنا لتفعيل حسابك
                   </p>
                 </div>
 
                 {submitted ? (
                   <div className="py-10 text-center space-y-4">
-                    <div className="w-14 h-14 rounded-full bg-[#26A69A]/15 border border-[#26A69A]/40 flex items-center justify-center mx-auto">
-                      <CheckCircle2 className="w-8 h-8 text-[#26A69A]" />
+                    <div className="w-16 h-16 rounded-full bg-[#26A69A]/20 border border-[#26A69A]/50 flex items-center justify-center mx-auto">
+                      <CheckCircle2 className="w-9 h-9 text-[#26A69A]" />
                     </div>
-                    <h3 className="text-xl font-black text-white">
-                      وصلنا طلبك بنجاح!
+                    <h3 className="font-kufi text-2xl font-bold text-white">
+                      تم استلام طلبك بنجاح!
                     </h3>
-                    <p className="text-[#A8B2BC] text-sm max-w-sm mx-auto leading-relaxed">
+                    <p className="text-[#B6C8C6] text-sm max-w-sm mx-auto leading-relaxed">
                       شكراً لتسجيلك في سوقنا. هنتواصل معاك على رقم الموبايل اللي
-                      سجلته لتفعيل متجرك.
+                      سجلته في أقرب وقت لتفعيل متجرك.
                     </p>
                     <button
                       type="button"
                       onClick={() => setSubmitted(false)}
-                      className="mt-2 px-5 py-2.5 rounded-xl bg-[#0E1113] border border-[#2A323A] text-sm font-bold text-[#26A69A] hover:border-[#26A69A] transition-colors"
+                      className="mt-2 px-6 py-2.5 rounded-xl bg-[#0B1A19] border border-[#26A69A]/50 text-sm font-bold text-[#26A69A] hover:bg-[#26A69A]/10 transition-colors"
                     >
                       إرسال طلب آخر
                     </button>
@@ -255,14 +256,14 @@ export default function LandingPage() {
                 ) : (
                   <form onSubmit={handleSubmit} className="space-y-4">
                     {errorMsg && (
-                      <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/40 text-rose-300 text-xs sm:text-sm font-bold">
+                      <div className="p-3 rounded-xl bg-[#D92D20]/15 border border-[#D92D20]/50 text-red-200 text-xs sm:text-sm font-bold">
                         {errorMsg}
                       </div>
                     )}
 
                     {/* Business Type */}
                     <div>
-                      <label className="block text-xs font-bold text-[#B8C2CC] mb-2">
+                      <label className="block text-xs font-bold text-[#CFE0DE] mb-2">
                         نوع النشاط
                       </label>
                       <div className="grid grid-cols-3 gap-2">
@@ -291,8 +292,8 @@ export default function LandingPage() {
                               onClick={() => setMerchantType(t.id)}
                               className={`flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl border text-xs font-bold transition-colors ${
                                 active
-                                  ? "bg-[#26A69A]/15 border-[#26A69A] text-[#26A69A]"
-                                  : "bg-[#0E1113] border-[#262D34] text-[#8F99A3] hover:text-white"
+                                  ? "bg-[#D92D20] border-[#D92D20] text-white"
+                                  : "bg-[#0B1A19] border-[#1F4441] text-[#A5B8B6] hover:text-white"
                               }`}
                             >
                               <t.icon className="w-4 h-4 shrink-0" />
@@ -305,35 +306,35 @@ export default function LandingPage() {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                       <div>
-                        <label className="block text-xs font-bold text-[#B8C2CC] mb-1.5">
+                        <label className="block text-xs font-bold text-[#CFE0DE] mb-1.5">
                           الاسم بالكامل *
                         </label>
                         <div className="relative">
-                          <User className="w-4 h-4 text-[#6B7680] absolute right-3 top-1/2 -translate-y-1/2" />
+                          <User className="w-4 h-4 text-[#6F8885] absolute right-3 top-1/2 -translate-y-1/2" />
                           <input
                             type="text"
                             required
                             value={ownerName}
                             onChange={(e) => setOwnerName(e.target.value)}
                             placeholder="أحمد محمد"
-                            className="w-full pr-9 pl-3 py-2.5 rounded-xl bg-[#0E1113] border border-[#262D34] text-white placeholder-[#5B6570] text-sm focus:outline-none focus:border-[#26A69A]"
+                            className="w-full pr-9 pl-3 py-2.5 rounded-xl bg-[#0B1A19] border border-[#1F4441] text-white placeholder-[#5C7370] text-sm focus:outline-none focus:border-[#26A69A]"
                           />
                         </div>
                       </div>
 
                       <div>
-                        <label className="block text-xs font-bold text-[#B8C2CC] mb-1.5">
+                        <label className="block text-xs font-bold text-[#CFE0DE] mb-1.5">
                           اسم المتجر / المطعم *
                         </label>
                         <div className="relative">
-                          <Store className="w-4 h-4 text-[#6B7680] absolute right-3 top-1/2 -translate-y-1/2" />
+                          <Store className="w-4 h-4 text-[#6F8885] absolute right-3 top-1/2 -translate-y-1/2" />
                           <input
                             type="text"
                             required
                             value={storeName}
                             onChange={(e) => setStoreName(e.target.value)}
                             placeholder="مطبخ أم أحمد"
-                            className="w-full pr-9 pl-3 py-2.5 rounded-xl bg-[#0E1113] border border-[#262D34] text-white placeholder-[#5B6570] text-sm focus:outline-none focus:border-[#26A69A]"
+                            className="w-full pr-9 pl-3 py-2.5 rounded-xl bg-[#0B1A19] border border-[#1F4441] text-white placeholder-[#5C7370] text-sm focus:outline-none focus:border-[#26A69A]"
                           />
                         </div>
                       </div>
@@ -341,11 +342,11 @@ export default function LandingPage() {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                       <div>
-                        <label className="block text-xs font-bold text-[#B8C2CC] mb-1.5">
+                        <label className="block text-xs font-bold text-[#CFE0DE] mb-1.5">
                           رقم الموبايل (واتساب) *
                         </label>
                         <div className="relative">
-                          <Phone className="w-4 h-4 text-[#6B7680] absolute right-3 top-1/2 -translate-y-1/2" />
+                          <Phone className="w-4 h-4 text-[#6F8885] absolute right-3 top-1/2 -translate-y-1/2" />
                           <input
                             type="tel"
                             required
@@ -359,22 +360,22 @@ export default function LandingPage() {
                               )
                             }
                             placeholder="01012345678"
-                            className="w-full pr-9 pl-3 py-2.5 rounded-xl bg-[#0E1113] border border-[#262D34] text-white placeholder-[#5B6570] text-sm text-right focus:outline-none focus:border-[#26A69A]"
+                            className="w-full pr-9 pl-3 py-2.5 rounded-xl bg-[#0B1A19] border border-[#1F4441] text-white placeholder-[#5C7370] text-sm text-right focus:outline-none focus:border-[#26A69A]"
                           />
                         </div>
                       </div>
 
                       <div>
-                        <label className="block text-xs font-bold text-[#B8C2CC] mb-1.5">
+                        <label className="block text-xs font-bold text-[#CFE0DE] mb-1.5">
                           المحافظة *
                         </label>
                         <div className="relative">
-                          <MapPin className="w-4 h-4 text-[#6B7680] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                          <MapPin className="w-4 h-4 text-[#6F8885] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                           <select
                             required
                             value={city}
                             onChange={(e) => setCity(e.target.value)}
-                            className="w-full pr-9 pl-3 py-2.5 rounded-xl bg-[#0E1113] border border-[#262D34] text-white text-sm focus:outline-none focus:border-[#26A69A]"
+                            className="w-full pr-9 pl-3 py-2.5 rounded-xl bg-[#0B1A19] border border-[#1F4441] text-white text-sm focus:outline-none focus:border-[#26A69A]"
                           >
                             <option value="">اختر المحافظة...</option>
                             {EGYPT_GOVERNORATES.map((gov) => (
@@ -388,17 +389,17 @@ export default function LandingPage() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-[#B8C2CC] mb-1.5">
+                      <label className="block text-xs font-bold text-[#CFE0DE] mb-1.5">
                         ملاحظات إضافية (اختياري)
                       </label>
                       <div className="relative">
-                        <FileText className="w-4 h-4 text-[#6B7680] absolute right-3 top-3" />
+                        <FileText className="w-4 h-4 text-[#6F8885] absolute right-3 top-3" />
                         <textarea
                           rows={2}
                           value={notes}
                           onChange={(e) => setNotes(e.target.value)}
                           placeholder="نوع الأكل أو المنتجات اللي بتقدمها..."
-                          className="w-full pr-9 pl-3 py-2.5 rounded-xl bg-[#0E1113] border border-[#262D34] text-white placeholder-[#5B6570] text-sm focus:outline-none focus:border-[#26A69A] resize-none"
+                          className="w-full pr-9 pl-3 py-2.5 rounded-xl bg-[#0B1A19] border border-[#1F4441] text-white placeholder-[#5C7370] text-sm focus:outline-none focus:border-[#26A69A] resize-none"
                         />
                       </div>
                     </div>
@@ -406,7 +407,7 @@ export default function LandingPage() {
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="w-full py-3.5 rounded-xl bg-[#E8521A] hover:bg-[#d44612] text-white font-extrabold text-sm sm:text-base transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
+                      className="w-full py-3.5 rounded-xl bg-[#D92D20] hover:bg-[#B91C1C] text-white font-extrabold text-sm sm:text-base transition-colors disabled:opacity-60 flex items-center justify-center gap-2 shadow-lg shadow-[#D92D20]/25"
                     >
                       {submitting ? (
                         <>
@@ -429,7 +430,7 @@ export default function LandingPage() {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-[#22282D] py-6 px-4 text-center text-xs text-[#6B7680]">
+      <footer className="border-t border-[#1D3B39] py-6 px-4 text-center text-xs text-[#7E9693]">
         <p>© {new Date().getFullYear()} سوقنا — بوابة الشركاء والتجار</p>
       </footer>
     </div>
