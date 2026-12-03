@@ -22,6 +22,7 @@ import { AdminOrdersView } from "../components/AdminOrdersView";
 import { AdminCaptainsView } from "../components/AdminCaptainsView";
 import { AdminFinancialsView } from "../components/AdminFinancialsView";
 import { AdminModerationView } from "../components/AdminModerationView";
+import { AdminLeadsView } from "../components/AdminLeadsView";
 import { Lock, Mail, ArrowRight, CheckCircle2, Loader2 } from "lucide-react";
 
 export default function AdminPage() {
@@ -476,6 +477,13 @@ export default function AdminPage() {
             onDeleteReel={handleDeleteReel}
             onToggleCouponStatus={handleToggleCoupon}
             onCreateCoupon={handleCreateCoupon}
+          />
+        )}
+
+        {activeTab === "leads" && (
+          <AdminLeadsView
+            token={token}
+            apiUrl={process.env.NEXT_PUBLIC_API_URL || "https://api.swaqna.remotelly1.site/api/v1"}
           />
         )}
       </AdminShell>

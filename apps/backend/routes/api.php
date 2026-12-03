@@ -22,6 +22,7 @@ use App\Http\Controllers\Api\v1\Customer\NotificationController;
 use App\Http\Controllers\Api\v1\Customer\ReviewController;
 use App\Http\Controllers\Api\v1\Customer\ProfileController;
 use App\Http\Controllers\Api\v1\Customer\ReelCommentController;
+use App\Http\Controllers\Api\v1\MerchantLeadController;
 use App\Http\Controllers\Api\v1\PublicFeedController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Broadcast;
@@ -215,7 +216,14 @@ Route::prefix('v1')->group(function () {
             Route::get('/coupons', [AdminModerationController::class, 'coupons']);
             Route::post('/coupons', [AdminModerationController::class, 'storeCoupon']);
             Route::patch('/coupons/{id}/toggle', [AdminModerationController::class, 'toggleCoupon']);
+
+            // طلبات انضمام التجار (Landing Page Leads)
+            Route::get('/leads', [MerchantLeadController::class, 'index']);
+            Route::patch('/leads/{id}', [MerchantLeadController::class, 'update']);
         });
     });
+
+    // تقديم طلب انضمام تاجر من صفحة الهبوط (Public)
+    Route::post('/leads/merchant', [MerchantLeadController::class, 'store']);
 
 });

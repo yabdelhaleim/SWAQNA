@@ -16,6 +16,7 @@ import {
   Search,
   Sparkles,
   RefreshCw,
+  UserPlus,
 } from "lucide-react";
 import { AdminUser } from "../../types/admin";
 
@@ -81,6 +82,12 @@ export const AdminShell: React.FC<AdminShellProps> = ({
       id: "moderation",
       label: "المحتوى والكوبونات",
       icon: ShieldCheck,
+      badge: null,
+    },
+    {
+      id: "leads",
+      label: "طلبات الانضمام",
+      icon: UserPlus,
       badge: null,
     },
   ];
