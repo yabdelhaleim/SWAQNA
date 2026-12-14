@@ -112,6 +112,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/profile', [ProfileController::class, 'show']);
             Route::put('/profile', [ProfileController::class, 'update']);
             Route::delete('/account', [ProfileController::class, 'destroy']);
+            Route::post('/fcm-token', [ProfileController::class, 'saveFcmToken']);
 
             // محفظة العميل (Customer Wallet)
             Route::get('/wallet', [CustomerWalletController::class, 'show']);

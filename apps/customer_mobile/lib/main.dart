@@ -1,4 +1,6 @@
 // lib/main.dart
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -8,10 +10,24 @@ import 'providers/auth_provider.dart';
 import 'providers/cart_provider.dart';
 import 'providers/reels_provider.dart';
 import 'screens/splash_screen.dart';
+import 'services/api_service.dart';
 import 'theme/app_theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  try {
+    await Firebase.initializeApp();
+    final messaging = FirebaseMessaging.instance;
+    await messaging.requestPermission(alert: true, badge: true, sound: true);
+    final fcmToken = await messaging.getToken();
+    if (fcmToken != null && fcmToken.isNotEmpty) {
+      ApiService.saveFcmToken(fcmToken);
+    }
+    messaging.onTokenRefresh.listen((newToken) {
+      ApiService.saveFcmToken(newToken);
+    });
+  } catch (_) {}
 
   // ضبط الشاشة عمودياً
   await SystemChrome.setPreferredOrientations([

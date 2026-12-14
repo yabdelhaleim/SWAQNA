@@ -137,4 +137,20 @@ class ProfileController extends Controller
             'message' => 'تم استلام طلب حذف الحساب بنجاح. سيتم مراجعة الطلب وحذف بياناتك الشخصية خلال 24 ساعة.',
         ]);
     }
+
+    /**
+     * POST /api/v1/customer/fcm-token
+     */
+    public function saveFcmToken(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'fcm_token' => 'required|string|max:512',
+        ]);
+
+        $request->user()->update([
+            'fcm_token' => $validated['fcm_token'],
+        ]);
+
+        return response()->json(['success' => true]);
+    }
 }

@@ -456,6 +456,13 @@ class ApiService {
     return (res['data'] as Map<String, dynamic>?) ?? {};
   }
 
+  /// حفظ FCM Token للإشعارات
+  static Future<void> saveFcmToken(String token) async {
+    try {
+      await _post('/customer/fcm-token', {'fcm_token': token});
+    } catch (_) {}
+  }
+
   /// إرسال طلب شحن محفظة (فودافون كاش / إنستاباي)
   static Future<Map<String, dynamic>> requestWalletTopup({
     required double amount,

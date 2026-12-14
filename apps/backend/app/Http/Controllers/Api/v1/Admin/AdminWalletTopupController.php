@@ -7,6 +7,7 @@ use App\Models\PlatformSetting;
 use App\Models\Wallet;
 use App\Models\WalletTopupRequest;
 use App\Models\WalletTransaction;
+use App\Services\FcmService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -64,6 +65,12 @@ class AdminWalletTopupController extends Controller
                 'reviewed_at' => now(),
             ]);
         });
+
+        FcmService::sendToUser(
+            $topup->user,
+            'تم شحن محفظتك بنجاح 🎉',
+            "تم إضافة {$topup->amount} ج.م إلى رصيد محفظتك في سوقنا."
+        );
 
         return response()->json([
             'success' => true,
