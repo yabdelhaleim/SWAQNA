@@ -32,7 +32,6 @@ const STORE_TYPE_LABELS = {
 
 const NAV_ITEMS: { id: DashboardView; label: string; icon: React.ElementType; emoji: string }[] = [
   { id: "orders", label: "الطلبات المباشرة", icon: ClipboardList, emoji: "🛎️" },
-  { id: "reels", label: "استوديو الريلز", icon: Film, emoji: "🎬" },
   { id: "menu", label: "المنيو والأطباق", icon: UtensilsCrossed, emoji: "🍽️" },
   { id: "wallet", label: "المحفظة والأرباح", icon: Wallet, emoji: "💰" },
   { id: "settings", label: "إعدادات المتجر", icon: Settings, emoji: "⚙️" },

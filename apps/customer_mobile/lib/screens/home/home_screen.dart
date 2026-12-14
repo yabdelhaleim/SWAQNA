@@ -7,7 +7,6 @@ import '../cart/cart_screen.dart';
 import '../explore/explore_screen.dart';
 import '../orders/my_orders_screen.dart';
 import '../profile/profile_screen.dart';
-import 'reels_feed_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -20,7 +19,6 @@ class _HomeScreenState extends State<HomeScreen> {
   int _currentIndex = 0;
 
   final List<Widget> _screens = const [
-    ReelsFeedScreen(),
     ExploreScreen(),
     CartScreen(),
     MyOrdersScreen(),
@@ -61,14 +59,9 @@ class _HomeScreenState extends State<HomeScreen> {
           type: BottomNavigationBarType.fixed,
           items: [
             const BottomNavigationBarItem(
-              icon: Icon(Icons.movie_outlined),
-              activeIcon: Icon(Icons.movie),
+              icon: Icon(Icons.storefront_outlined),
+              activeIcon: Icon(Icons.storefront),
               label: 'الرئيسية',
-            ),
-            const BottomNavigationBarItem(
-              icon: Icon(Icons.explore_outlined),
-              activeIcon: Icon(Icons.explore),
-              label: 'اكتشف',
             ),
             BottomNavigationBarItem(
               icon: Stack(
@@ -77,14 +70,14 @@ class _HomeScreenState extends State<HomeScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
                     decoration: BoxDecoration(
-                      color: _currentIndex == 2
+                      color: _currentIndex == 1
                           ? AppTheme.primaryYellow
                           : const Color(0xFF1E2226),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Icon(
                       Icons.shopping_cart_outlined,
-                      color: _currentIndex == 2 ? Colors.black : Colors.white,
+                      color: _currentIndex == 1 ? Colors.black : Colors.white,
                       size: 20,
                     ),
                   ),
