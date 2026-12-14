@@ -147,6 +147,25 @@ class ApiService {
     return _post('/auth/verify-otp', {'phone': phone, 'otp': otp});
   }
 
+  static Future<Map<String, dynamic>> loginWithPassword({
+    required String phone,
+    required String password,
+  }) async {
+    return _post('/auth/login', {'phone': phone, 'password': password});
+  }
+
+  static Future<Map<String, dynamic>> registerWithPassword({
+    required String name,
+    required String phone,
+    required String password,
+  }) async {
+    return _post('/auth/register', {
+      'name': name,
+      'phone': phone,
+      'password': password,
+    });
+  }
+
   static Future<Map<String, dynamic>> register({
     required String name,
     required String phone,

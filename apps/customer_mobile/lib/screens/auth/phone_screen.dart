@@ -1,11 +1,10 @@
 // lib/screens/auth/phone_screen.dart
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../theme/app_theme.dart';
 import '../home/home_screen.dart';
-import 'otp_screen.dart';
+import 'register_screen.dart';
 
 class PhoneScreen extends StatefulWidget {
   const PhoneScreen({super.key});
@@ -16,36 +15,37 @@ class PhoneScreen extends StatefulWidget {
 
 class _PhoneScreenState extends State<PhoneScreen> {
   final _phoneCtrl = TextEditingController();
+  final _passCtrl = TextEditingController();
   final _formKey = GlobalKey<FormState>();
+  bool _obscure = true;
 
   @override
   void dispose() {
     _phoneCtrl.dispose();
+    _passCtrl.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     final auth = context.read<AuthProvider>();
-    await auth.sendOtp(_phoneCtrl.text.trim());
+    final ok = await auth.loginWithPassword(
+      _phoneCtrl.text.trim(),
+      _passCtrl.text,
+    );
     if (!mounted) return;
-    if (auth.state == AuthState.otpSent) {
-      Navigator.push(
+    if (ok) {
+      Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(builder: (_) => const OtpScreen()),
+        MaterialPageRoute(builder: (_) => const HomeScreen()),
+        (_) => false,
       );
     } else {
-      // في حالة تعذر الوصول للشبكة المحلية، المتابعة بنمط التجربة المباشر
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('تعذر الوصول للسيرفر المحلي - جاري المتابعة برقمك في نمط التجربة 🚀'),
+        SnackBar(
+          content: Text(auth.errorMessage ?? 'رقم الموبايل أو كلمة المرور غير صحيحة'),
           backgroundColor: AppTheme.primaryOrange,
-          duration: Duration(seconds: 2),
         ),
-      );
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const OtpScreen()),
       );
     }
   }
@@ -53,7 +53,10 @@ class _PhoneScreenState extends State<PhoneScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
+    final isLoading = auth.state == AuthState.loading;
+
     return Scaffold(
+      backgroundColor: AppTheme.background,
       body: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
@@ -63,119 +66,140 @@ class _PhoneScreenState extends State<PhoneScreen> {
           ),
         ),
         child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 28),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SizedBox(height: 60),
-                  // لوجو
-                  Container(
-                    width: 80,
-                    height: 80,
-                    decoration: BoxDecoration(
-                      color: AppTheme.primary,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: const Center(
-                      child: Text('🍽️', style: TextStyle(fontSize: 40)),
-                    ),
-                  ),
-                  const SizedBox(height: 32),
-                  const Text(
-                    'أهلاً بيك! 👋',
-                    style: TextStyle(
-                      fontSize: 32,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.textLight,
-                      fontFamily: 'Cairo',
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'ادخل رقم موبايلك وهنبعتلك كود تحقق',
-                    style: TextStyle(
-                      fontSize: 15,
-                      color: AppTheme.textGrey,
-                      fontFamily: 'Cairo',
-                    ),
-                  ),
-                  const SizedBox(height: 48),
-                  // رقم الموبايل
-                  TextFormField(
-                    controller: _phoneCtrl,
-                    keyboardType: TextInputType.phone,
-                    textDirection: TextDirection.ltr,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    maxLength: 11,
-                    style: const TextStyle(
-                      color: AppTheme.textLight,
-                      fontSize: 20,
-                      letterSpacing: 3,
-                    ),
-                    decoration: const InputDecoration(
-                      labelText: 'رقم الموبايل',
-                      hintText: '010XXXXXXXX',
-                      counterText: '',
-                      prefixIcon: Icon(Icons.phone_android, color: AppTheme.primary),
-                    ),
-                    validator: (v) {
-                      if (v == null || v.isEmpty) return 'ادخل رقم الموبايل';
-                      if (v.length < 10) return 'رقم غير صحيح';
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 32),
-                  // زر
-                  ElevatedButton(
-                    onPressed: auth.state == AuthState.loading ? null : _submit,
-                    child: auth.state == AuthState.loading
-                        ? const SizedBox(
-                            height: 24,
-                            width: 24,
-                            child: CircularProgressIndicator(
-                              color: Colors.white,
-                              strokeWidth: 2,
-                            ),
-                          )
-                        : const Text('ابعت الكود'),
-                  ),
-                  const SizedBox(height: 16),
-                  // تخطي كزائر
-                  TextButton(
-                    onPressed: () {
-                      Navigator.pushReplacement(
-                        context,
-                        MaterialPageRoute(builder: (_) => const HomeScreen()),
-                      );
-                    },
-                    child: const Text(
-                      'تخطي والتصفح كزائر ←',
-                      style: TextStyle(
-                        color: AppTheme.primaryYellow,
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                        fontFamily: 'Cairo',
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Image.asset(
+                        'assets/images/swaqna_logo.png',
+                        height: 64,
+                        fit: BoxFit.contain,
                       ),
                     ),
-                  ),
-                  const Spacer(),
-                  // Footer
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: 24),
-                    child: Text(
-                      'سوقنا .. لقطة في كل حاجة',
+                    const SizedBox(height: 24),
+                    const Text(
+                      'تسجيل الدخول',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: AppTheme.textGrey,
-                        fontSize: 13,
+                        fontSize: 26,
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.textLight,
                         fontFamily: 'Cairo',
                       ),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 6),
+                    const Text(
+                      'ادخل رقم موبايلك وكلمة المرور للمتابعة',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: AppTheme.textGrey,
+                        fontFamily: 'Cairo',
+                      ),
+                    ),
+                    const SizedBox(height: 32),
+
+                    // رقم الموبايل
+                    TextFormField(
+                      controller: _phoneCtrl,
+                      keyboardType: TextInputType.phone,
+                      textDirection: TextDirection.ltr,
+                      style: const TextStyle(color: AppTheme.textLight, fontSize: 16),
+                      decoration: const InputDecoration(
+                        labelText: 'رقم الموبايل',
+                        hintText: '01012345678',
+                        prefixIcon: Icon(Icons.phone_android, color: AppTheme.primary),
+                      ),
+                      validator: (v) {
+                        if (v == null || v.trim().length < 10) {
+                          return 'اكتب رقم موبايل صحيح';
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 16),
+
+                    // كلمة المرور
+                    TextFormField(
+                      controller: _passCtrl,
+                      obscureText: _obscure,
+                      style: const TextStyle(color: AppTheme.textLight, fontSize: 16),
+                      decoration: InputDecoration(
+                        labelText: 'كلمة المرور',
+                        prefixIcon: const Icon(Icons.lock_outline, color: AppTheme.primary),
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            _obscure ? Icons.visibility_off : Icons.visibility,
+                            color: AppTheme.textGrey,
+                          ),
+                          onPressed: () => setState(() => _obscure = !_obscure),
+                        ),
+                      ),
+                      validator: (v) {
+                        if (v == null || v.length < 6) {
+                          return 'كلمة المرور لا تقل عن 6 أحرف';
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 28),
+
+                    SizedBox(
+                      height: 52,
+                      child: ElevatedButton(
+                        onPressed: isLoading ? null : _submit,
+                        child: isLoading
+                            ? const SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(
+                                  color: Colors.white,
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Text('دخول', style: TextStyle(fontSize: 16)),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+
+                    TextButton(
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const RegisterScreen(otp: ''),
+                        ),
+                      ),
+                      child: const Text(
+                        'مستخدم جديد؟ أنشئ حسابك الآن',
+                        style: TextStyle(
+                          color: AppTheme.primaryYellow,
+                          fontWeight: FontWeight.bold,
+                          fontFamily: 'Cairo',
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.pushAndRemoveUntil(
+                        context,
+                        MaterialPageRoute(builder: (_) => const HomeScreen()),
+                        (_) => false,
+                      ),
+                      child: const Text(
+                        'تصفح التطبيق كزائر',
+                        style: TextStyle(
+                          color: AppTheme.textGrey,
+                          fontFamily: 'Cairo',
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

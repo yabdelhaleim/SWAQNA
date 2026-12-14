@@ -55,6 +55,7 @@ Route::prefix('v1')->group(function () {
     Route::prefix('auth')->group(function () {
         Route::post('/send-otp', [CustomerAuthController::class, 'sendOtp']);
         Route::post('/verify-otp', [CustomerAuthController::class, 'verifyOtp']);
+        Route::post('/login', [CustomerAuthController::class, 'login']);
         Route::post('/register', [CustomerAuthController::class, 'register']);
     });
 

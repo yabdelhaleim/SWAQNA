@@ -72,6 +72,48 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  Future<bool> loginWithPassword(String phone, String password) async {
+    _phone = phone;
+    _state = AuthState.loading;
+    _errorMessage = null;
+    notifyListeners();
+    try {
+      final res = await ApiService.loginWithPassword(
+        phone: phone,
+        password: password,
+      );
+      await _saveAuth(res);
+      return true;
+    } catch (e) {
+      _errorMessage = e.toString().replaceFirst('Exception: ', '');
+      _state = AuthState.error;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> registerWithPassword(
+      String name, String phone, String password) async {
+    _phone = phone;
+    _state = AuthState.loading;
+    _errorMessage = null;
+    notifyListeners();
+    try {
+      final res = await ApiService.registerWithPassword(
+        name: name,
+        phone: phone,
+        password: password,
+      );
+      await _saveAuth(res);
+      return true;
+    } catch (e) {
+      _errorMessage = e.toString().replaceFirst('Exception: ', '');
+      _state = AuthState.error;
+      notifyListeners();
+      return false;
+    }
+  }
+
   Future<bool> register(String name, String otp) async {
     _state = AuthState.loading;
     _errorMessage = null;
