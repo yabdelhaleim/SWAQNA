@@ -1,4 +1,5 @@
 // lib/services/api_service.dart
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import '../config/app_config.dart';
@@ -19,6 +20,19 @@ class ApiService {
   static void clearToken() => _token = null;
 
   // ─── HTTP Helpers ─────────────────────────────────────────────────────────
+
+  static Never _throwFriendly(Object e) {
+    if (e is SocketException) {
+      throw Exception('تعذر الاتصال بالإنترنت، تأكد من اتصالك بالشبكة وحاول مرة أخرى.');
+    }
+    if (e is TimeoutException) {
+      throw Exception('انتهت مهلة الاتصال بالخادم، حاول مرة أخرى.');
+    }
+    if (e is FormatException) {
+      throw Exception('حدث خطأ في قراءة استجابة الخادم.');
+    }
+    throw e;
+  }
 
   static Future<Map<String, dynamic>> _post(
       String endpoint, Map<String, dynamic> body) async {
@@ -43,7 +57,7 @@ class ApiService {
       return decoded as Map<String, dynamic>;
     } catch (e) {
       client.close();
-      rethrow;
+      _throwFriendly(e);
     }
   }
 
@@ -67,7 +81,7 @@ class ApiService {
       return decoded;
     } catch (e) {
       client.close();
-      rethrow;
+      _throwFriendly(e);
     }
   }
 
@@ -94,7 +108,7 @@ class ApiService {
       return decoded as Map<String, dynamic>;
     } catch (e) {
       client.close();
-      rethrow;
+      _throwFriendly(e);
     }
   }
 
@@ -118,7 +132,7 @@ class ApiService {
       return decoded as Map<String, dynamic>;
     } catch (e) {
       client.close();
-      rethrow;
+      _throwFriendly(e);
     }
   }
 
