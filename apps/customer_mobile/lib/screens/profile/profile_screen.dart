@@ -11,6 +11,7 @@ import '../orders/my_orders_screen.dart';
 import 'addresses_screen.dart';
 import 'edit_profile_screen.dart';
 import 'support_sheet.dart';
+import 'wallet_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -205,6 +206,14 @@ class ProfileScreen extends StatelessWidget {
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(builder: (_) => const FavoritesScreen()),
+              ),
+            ),
+            _ProfileTile(
+              icon: Icons.account_balance_wallet_outlined,
+              label: 'محفظتي وشحن الرصيد 💳',
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const WalletScreen()),
               ),
             ),
             _ProfileTile(

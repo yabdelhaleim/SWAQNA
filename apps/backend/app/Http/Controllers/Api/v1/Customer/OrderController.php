@@ -17,6 +17,8 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\User;
+use App\Models\Wallet;
+use App\Models\WalletTransaction;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -142,8 +144,25 @@ class OrderController extends Controller
 
         $total = max(0, $subtotal + $deliveryFee - $discountAmount);
 
+        $paymentMethod = $request->input('payment_method', 'CASH_ON_DELIVERY');
+        if (!in_array($paymentMethod, ['CASH_ON_DELIVERY', 'WALLET'], true)) {
+            $paymentMethod = 'CASH_ON_DELIVERY';
+        }
+
         // إنشاء الطلب داخل transaction
-        $order = DB::transaction(function () use ($user, $merchant, $validated, $orderItems, $subtotal, $deliveryFee, $discountAmount, $total, $appliedCoupon) {
+        $order = DB::transaction(function () use ($user, $merchant, $validated, $orderItems, $subtotal, $deliveryFee, $discountAmount, $total, $appliedCoupon, $paymentMethod) {
+            if ($paymentMethod === 'WALLET') {
+                $wallet = Wallet::where('user_id', $user->id)->lockForUpdate()->first();
+                if (!$wallet || (float) $wallet->balance < $total) {
+                    abort(response()->json([
+                        'success' => false,
+                        'message' => 'رصيد محفظتك غير كافٍ لإتمام هذا الطلب.',
+                    ], 422));
+                }
+                $newBalance = (float) $wallet->balance - $total;
+                $wallet->update(['balance' => $newBalance]);
+            }
+
             $order = Order::create([
                 'merchant_id'      => $merchant->id,
                 'customer_id'      => $user->id,
@@ -151,7 +170,7 @@ class OrderController extends Controller
                 'customer_phone'   => $user->phone_number ?? '',
                 'delivery_address' => $validated['delivery_address'],
                 'fulfillment_type' => DeliveryFulfillmentType::PLATFORM_DELIVERY,
-                'payment_method'   => PaymentMethod::CASH_ON_DELIVERY,
+                'payment_method'   => $paymentMethod === 'WALLET' ? 'WALLET' : PaymentMethod::CASH_ON_DELIVERY,
                 'subtotal_amount'  => $subtotal,
                 'delivery_fee'     => $deliveryFee,
                 'discount_amount'  => $discountAmount,
@@ -164,6 +183,17 @@ class OrderController extends Controller
                 'order_notes'      => $validated['notes'] ?? null,
                 'order_code'       => strtoupper(Str::random(6)),
             ]);
+
+            if ($paymentMethod === 'WALLET' && isset($wallet)) {
+                WalletTransaction::create([
+                    'wallet_id' => $wallet->id,
+                    'order_id' => $order->id,
+                    'type' => 'ORDER_PAYMENT',
+                    'amount' => -$total,
+                    'balance_after' => (float) $wallet->balance,
+                    'description' => 'دفع طلب رقم #' . $order->order_code,
+                ]);
+            }
 
             if ($appliedCoupon) {
                 $appliedCoupon->increment('used_count');

@@ -155,6 +155,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         address: address,
         notes: _notesCtrl.text.trim().isEmpty ? null : _notesCtrl.text.trim(),
         couponCode: _appliedCouponCode,
+        paymentMethod: _selectedPaymentMethod == 'wallet' ? 'WALLET' : 'CASH_ON_DELIVERY',
       );
 
       if (!mounted) return;
@@ -255,7 +256,40 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 ),
               ),
 
-              const SizedBox(height: 32),
+              const SizedBox(height: 20),
+
+              // طريقة الدفع
+              const Text(
+                'طريقة الدفع',
+                style: TextStyle(
+                  color: AppTheme.textLight,
+                  fontFamily: 'Cairo',
+                  fontWeight: FontWeight.bold,
+                  fontSize: 15,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: ChoiceChip(
+                      label: const Text('كاش عند الاستلام', style: TextStyle(fontFamily: 'Cairo')),
+                      selected: _selectedPaymentMethod == 'cash',
+                      onSelected: (_) => setState(() => _selectedPaymentMethod = 'cash'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: ChoiceChip(
+                      label: const Text('من المحفظة 💳', style: TextStyle(fontFamily: 'Cairo')),
+                      selected: _selectedPaymentMethod == 'wallet',
+                      onSelected: (_) => setState(() => _selectedPaymentMethod = 'wallet'),
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 24),
 
               // زر تأكيد وإرسال الطلب
               SizedBox(

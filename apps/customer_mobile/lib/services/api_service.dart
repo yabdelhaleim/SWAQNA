@@ -174,11 +174,13 @@ class ApiService {
     required String address,
     String? notes,
     String? couponCode,
+    String paymentMethod = 'CASH_ON_DELIVERY',
   }) async {
     return _post('/customer/orders', {
       'merchant_id': merchantId,
       'items': items,
       'delivery_address': address,
+      'payment_method': paymentMethod,
       if (notes != null && notes.isNotEmpty) 'notes': notes,
       if (couponCode != null && couponCode.isNotEmpty) 'coupon_code': couponCode,
     });
@@ -440,6 +442,25 @@ class ApiService {
   /// حذف حساب العميل وإخفاء بياناته الشخصية
   static Future<Map<String, dynamic>> deleteAccount() async {
     return await _delete('/customer/account');
+  }
+
+  /// جلب بيانات محفظة العميل وطلبات الشحن والمعاملات
+  static Future<Map<String, dynamic>> getWallet() async {
+    final res = await _get('/customer/wallet');
+    return res['data'] as Map<String, dynamic>;
+  }
+
+  /// إرسال طلب شحن محفظة (فودافون كاش / إنستاباي)
+  static Future<Map<String, dynamic>> requestWalletTopup({
+    required double amount,
+    required String method,
+    required String senderPhoneOrRef,
+  }) async {
+    return await _post('/customer/wallet/topup', {
+      'amount': amount,
+      'method': method,
+      'sender_phone_or_ref': senderPhoneOrRef,
+    });
   }
 }
 

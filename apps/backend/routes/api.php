@@ -7,7 +7,9 @@ use App\Http\Controllers\Api\v1\Admin\FinancialController as AdminFinancialContr
 use App\Http\Controllers\Api\v1\Admin\MerchantController as AdminMerchantController;
 use App\Http\Controllers\Api\v1\Admin\ModerationController as AdminModerationController;
 use App\Http\Controllers\Api\v1\Admin\OrderController as AdminOrderController;
+use App\Http\Controllers\Api\v1\Admin\AdminWalletTopupController;
 use App\Http\Controllers\Api\v1\Customer\AuthController as CustomerAuthController;
+use App\Http\Controllers\Api\v1\Customer\CustomerWalletController;
 use App\Http\Controllers\Api\v1\Merchant\AuthController as MerchantAuthController;
 use App\Http\Controllers\Api\v1\Merchant\MenuController as MerchantMenuController;
 use App\Http\Controllers\Api\v1\Merchant\OrderController as MerchantOrderController;
@@ -110,6 +112,10 @@ Route::prefix('v1')->group(function () {
             Route::get('/profile', [ProfileController::class, 'show']);
             Route::put('/profile', [ProfileController::class, 'update']);
             Route::delete('/account', [ProfileController::class, 'destroy']);
+
+            // محفظة العميل (Customer Wallet)
+            Route::get('/wallet', [CustomerWalletController::class, 'show']);
+            Route::post('/wallet/topup', [CustomerWalletController::class, 'storeTopup']);
         });
     });
 
@@ -221,6 +227,11 @@ Route::prefix('v1')->group(function () {
             // طلبات انضمام التجار (Landing Page Leads)
             Route::get('/leads', [MerchantLeadController::class, 'index']);
             Route::patch('/leads/{id}', [MerchantLeadController::class, 'update']);
+
+            // طلبات شحن محافظ العملاء
+            Route::get('/wallet-topups', [AdminWalletTopupController::class, 'index']);
+            Route::post('/wallet-topups/{id}/approve', [AdminWalletTopupController::class, 'approve']);
+            Route::post('/wallet-topups/{id}/reject', [AdminWalletTopupController::class, 'reject']);
         });
     });
 

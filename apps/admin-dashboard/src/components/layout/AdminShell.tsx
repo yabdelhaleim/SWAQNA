@@ -93,6 +93,12 @@ export const AdminShell: React.FC<AdminShellProps> = ({
       badge: newLeadsCount > 0 ? `${newLeadsCount} جديد` : null,
       badgeColor: "bg-rose-500/20 text-rose-400 border border-rose-500/30",
     },
+    {
+      id: "wallet-topups",
+      label: "شحن محافظ العملاء",
+      icon: Wallet,
+      badge: null,
+    },
   ];
 
   return (

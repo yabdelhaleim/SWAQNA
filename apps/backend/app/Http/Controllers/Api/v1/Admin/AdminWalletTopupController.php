@@ -1,0 +1,96 @@
+<?php
+
+namespace App\Http\Controllers\Api\v1\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Wallet;
+use App\Models\WalletTopupRequest;
+use App\Models\WalletTransaction;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+class AdminWalletTopupController extends Controller
+{
+    public function index(): JsonResponse
+    {
+        $topups = WalletTopupRequest::with('user:id,full_name,phone_number')
+            ->orderByRaw("FIELD(status, 'PENDING', 'APPROVED', 'REJECTED')")
+            ->orderByDesc('created_at')
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'data' => $topups,
+        ]);
+    }
+
+    public function approve(Request $request, string $id): JsonResponse
+    {
+        $topup = WalletTopupRequest::findOrFail($id);
+        if ($topup->status !== 'PENDING') {
+            return response()->json([
+                'success' => false,
+                'message' => 'تمت مراجعة هذا الطلب مسبقاً.',
+            ], 422);
+        }
+
+        DB::transaction(function () use ($topup) {
+            $wallet = Wallet::where('user_id', $topup->user_id)->lockForUpdate()->first();
+            if (!$wallet) {
+                $wallet = Wallet::create([
+                    'user_id' => $topup->user_id,
+                    'balance' => 0,
+                    'pending_balance' => 0,
+                    'total_earned' => 0,
+                    'total_withdrawn' => 0,
+                ]);
+            }
+
+            $newBalance = (float) $wallet->balance + (float) $topup->amount;
+            $wallet->update(['balance' => $newBalance]);
+
+            WalletTransaction::create([
+                'wallet_id' => $wallet->id,
+                'type' => 'TOPUP',
+                'amount' => $topup->amount,
+                'balance_after' => $newBalance,
+                'description' => 'شحن محفظة (' . ($topup->method === 'VODAFONE_CASH' ? 'فودافون كاش' : 'إنستاباي') . ') - ' . $topup->sender_phone_or_ref,
+            ]);
+
+            $topup->update([
+                'status' => 'APPROVED',
+                'reviewed_at' => now(),
+            ]);
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => 'تمت الموافقة وإضافة الرصيد لمحفظة العميل بنجاح.',
+            'data' => $topup->fresh(),
+        ]);
+    }
+
+    public function reject(Request $request, string $id): JsonResponse
+    {
+        $topup = WalletTopupRequest::findOrFail($id);
+        if ($topup->status !== 'PENDING') {
+            return response()->json([
+                'success' => false,
+                'message' => 'تمت مراجعة هذا الطلب مسبقاً.',
+            ], 422);
+        }
+
+        $topup->update([
+            'status' => 'REJECTED',
+            'admin_notes' => $request->input('reason'),
+            'reviewed_at' => now(),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'تم رفض طلب الشحن.',
+            'data' => $topup->fresh(),
+        ]);
+    }
+}
