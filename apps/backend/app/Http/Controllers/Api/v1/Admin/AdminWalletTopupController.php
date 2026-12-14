@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\v1\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\PlatformSetting;
 use App\Models\Wallet;
 use App\Models\WalletTopupRequest;
 use App\Models\WalletTransaction;
@@ -91,6 +92,33 @@ class AdminWalletTopupController extends Controller
             'success' => true,
             'message' => 'تم رفض طلب الشحن.',
             'data' => $topup->fresh(),
+        ]);
+    }
+
+    public function getPaymentSettings(): JsonResponse
+    {
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'vodafone_cash_number' => PlatformSetting::getValue('vodafone_cash_number', ''),
+                'instapay_address' => PlatformSetting::getValue('instapay_address', ''),
+            ],
+        ]);
+    }
+
+    public function updatePaymentSettings(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'vodafone_cash_number' => 'nullable|string|max:30',
+            'instapay_address' => 'nullable|string|max:120',
+        ]);
+
+        PlatformSetting::setValue('vodafone_cash_number', trim($validated['vodafone_cash_number'] ?? ''));
+        PlatformSetting::setValue('instapay_address', trim($validated['instapay_address'] ?? ''));
+
+        return response()->json([
+            'success' => true,
+            'message' => 'تم حفظ أرقام التحويل بنجاح.',
         ]);
     }
 }

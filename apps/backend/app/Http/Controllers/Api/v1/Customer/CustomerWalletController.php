@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\v1\Customer;
 
 use App\Http\Controllers\Controller;
+use App\Models\PlatformSetting;
 use App\Models\Wallet;
 use App\Models\WalletTopupRequest;
 use App\Models\WalletTransaction;
@@ -37,8 +38,8 @@ class CustomerWalletController extends Controller
             'success' => true,
             'data' => [
                 'balance' => (float) $wallet->balance,
-                'vodafone_cash_number' => config('services.swaqna.vodafone_cash', env('SWAQNA_VODAFONE_CASH', '01000000000')),
-                'instapay_address' => config('services.swaqna.instapay', env('SWAQNA_INSTAPAY', 'swaqna@instapay')),
+                'vodafone_cash_number' => PlatformSetting::getValue('vodafone_cash_number', env('SWAQNA_VODAFONE_CASH', '')),
+                'instapay_address' => PlatformSetting::getValue('instapay_address', env('SWAQNA_INSTAPAY', '')),
                 'topup_requests' => $topups,
                 'transactions' => $transactions,
             ],

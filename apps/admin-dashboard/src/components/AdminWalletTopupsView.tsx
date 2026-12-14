@@ -29,21 +29,61 @@ export const AdminWalletTopupsView: React.FC<AdminWalletTopupsViewProps> = ({
   const [items, setItems] = useState<TopupRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [vodafoneCash, setVodafoneCash] = useState("");
+  const [instapay, setInstapay] = useState("");
+  const [savingSettings, setSavingSettings] = useState(false);
+  const [settingsSaved, setSettingsSaved] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${apiUrl}/admin/wallet-topups`, {
-        headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
-      });
-      const json = await res.json();
-      if (res.ok && Array.isArray(json.data)) {
-        setItems(json.data);
+      const [topupsRes, settingsRes] = await Promise.all([
+        fetch(`${apiUrl}/admin/wallet-topups`, {
+          headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+        }),
+        fetch(`${apiUrl}/admin/payment-settings`, {
+          headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+        }),
+      ]);
+      const topupsJson = await topupsRes.json();
+      if (topupsRes.ok && Array.isArray(topupsJson.data)) {
+        setItems(topupsJson.data);
+      }
+      const settingsJson = await settingsRes.json();
+      if (settingsRes.ok && settingsJson.data) {
+        setVodafoneCash(settingsJson.data.vodafone_cash_number || "");
+        setInstapay(settingsJson.data.instapay_address || "");
       }
     } finally {
       setLoading(false);
     }
   }, [apiUrl, token]);
+
+  const saveSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingSettings(true);
+    setSettingsSaved(false);
+    try {
+      const res = await fetch(`${apiUrl}/admin/payment-settings`, {
+        method: "PUT",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          vodafone_cash_number: vodafoneCash,
+          instapay_address: instapay,
+        }),
+      });
+      if (res.ok) {
+        setSettingsSaved(true);
+        setTimeout(() => setSettingsSaved(false), 3000);
+      }
+    } finally {
+      setSavingSettings(false);
+    }
+  };
 
   useEffect(() => {
     load();
@@ -84,6 +124,58 @@ export const AdminWalletTopupsView: React.FC<AdminWalletTopupsViewProps> = ({
           <span>تحديث</span>
         </button>
       </div>
+
+      {/* إعدادات أرقام التحويل */}
+      <form
+        onSubmit={saveSettings}
+        className="p-5 rounded-2xl bg-souqna-card border border-souqna-border space-y-4"
+      >
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-extrabold text-white">
+            إعدادات أرقام استقبال شحن العملاء
+          </h3>
+          {settingsSaved && (
+            <span className="text-xs font-bold text-emerald-400">
+              تم الحفظ بنجاح ✓
+            </span>
+          )}
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label className="block text-xs text-souqna-text-secondary mb-1">
+              رقم فودافون كاش
+            </label>
+            <input
+              type="text"
+              dir="ltr"
+              value={vodafoneCash}
+              onChange={(e) => setVodafoneCash(e.target.value)}
+              placeholder="010XXXXXXXX"
+              className="w-full px-3 py-2 rounded-xl bg-souqna-base border border-souqna-border text-sm text-white text-right focus:outline-none focus:border-souqna-gold"
+            />
+          </div>
+          <div>
+            <label className="block text-xs text-souqna-text-secondary mb-1">
+              عنوان / رقم إنستاباي (InstaPay)
+            </label>
+            <input
+              type="text"
+              dir="ltr"
+              value={instapay}
+              onChange={(e) => setInstapay(e.target.value)}
+              placeholder="swaqna@instapay"
+              className="w-full px-3 py-2 rounded-xl bg-souqna-base border border-souqna-border text-sm text-white text-right focus:outline-none focus:border-souqna-gold"
+            />
+          </div>
+        </div>
+        <button
+          type="submit"
+          disabled={savingSettings}
+          className="px-5 py-2 rounded-xl bg-souqna-gold text-black text-xs font-extrabold hover:brightness-110 disabled:opacity-50"
+        >
+          {savingSettings ? "جاري الحفظ..." : "حفظ أرقام التحويل"}
+        </button>
+      </form>
 
       {loading ? (
         <div className="py-12 text-center text-souqna-text-muted text-sm">

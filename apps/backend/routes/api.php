@@ -228,10 +228,12 @@ Route::prefix('v1')->group(function () {
             Route::get('/leads', [MerchantLeadController::class, 'index']);
             Route::patch('/leads/{id}', [MerchantLeadController::class, 'update']);
 
-            // طلبات شحن محافظ العملاء
+            // طلبات شحن محافظ العملاء وإعدادات التحويل
             Route::get('/wallet-topups', [AdminWalletTopupController::class, 'index']);
             Route::post('/wallet-topups/{id}/approve', [AdminWalletTopupController::class, 'approve']);
             Route::post('/wallet-topups/{id}/reject', [AdminWalletTopupController::class, 'reject']);
+            Route::get('/payment-settings', [AdminWalletTopupController::class, 'getPaymentSettings']);
+            Route::put('/payment-settings', [AdminWalletTopupController::class, 'updatePaymentSettings']);
         });
     });
 
