@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/cart_provider.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/admob_banner_widget.dart';
 import '../cart/cart_screen.dart';
 import '../explore/explore_screen.dart';
 import '../orders/my_orders_screen.dart';
@@ -31,9 +32,16 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       backgroundColor: Colors.black,
-      body: IndexedStack(
-        index: _currentIndex,
-        children: _screens,
+      body: Column(
+        children: [
+          Expanded(
+            child: IndexedStack(
+              index: _currentIndex,
+              children: _screens,
+            ),
+          ),
+          if (_currentIndex == 0) const AdmobBannerWidget(),
+        ],
       ),
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
