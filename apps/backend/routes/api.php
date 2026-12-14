@@ -109,6 +109,7 @@ Route::prefix('v1')->group(function () {
             // الملف الشخصي للعميل (Customer Profile)
             Route::get('/profile', [ProfileController::class, 'show']);
             Route::put('/profile', [ProfileController::class, 'update']);
+            Route::delete('/account', [ProfileController::class, 'destroy']);
         });
     });
 
@@ -225,5 +226,8 @@ Route::prefix('v1')->group(function () {
 
     // تقديم طلب انضمام تاجر من صفحة الهبوط (Public)
     Route::post('/leads/merchant', [MerchantLeadController::class, 'store']);
+
+    // طلب حذف الحساب من صفحة الويب العامة (Public)
+    Route::post('/account-deletion-request', [ProfileController::class, 'requestDeletionPublic']);
 
 });

@@ -436,5 +436,10 @@ class ApiService {
     final res = await _put('/customer/profile', body);
     return res['data'] as Map<String, dynamic>;
   }
+
+  /// حذف حساب العميل وإخفاء بياناته الشخصية
+  static Future<Map<String, dynamic>> deleteAccount() async {
+    return await _delete('/customer/account');
+  }
 }
 

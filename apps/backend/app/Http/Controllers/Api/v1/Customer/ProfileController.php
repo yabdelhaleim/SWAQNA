@@ -6,8 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\CustomerAddress;
 use App\Models\ReelSave;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 
 class ProfileController extends Controller
@@ -81,6 +84,57 @@ class ProfileController extends Controller
                 'email'        => $user->email,
                 'avatar_url'   => $user->avatar_url,
             ],
+        ]);
+    }
+
+    /**
+     * DELETE /api/v1/customer/account
+     * حذف حساب العميل وإخفاء بياناته الشخصية مع الإبقاء على سجلات الطلبات والفواتير لأغراض قانونية
+     */
+    public function destroy(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        DB::transaction(function () use ($user) {
+            CustomerAddress::where('user_id', $user->id)->delete();
+            ReelSave::where('user_id', $user->id)->delete();
+            $user->tokens()->delete();
+
+            $user->update([
+                'full_name'    => 'حساب محذوف',
+                'email'        => null,
+                'avatar_url'   => null,
+                'phone_number' => 'del_' . substr((string) $user->id, 0, 8) . '_' . time(),
+            ]);
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => 'تم حذف حسابك وبياناتك الشخصية بنجاح. يتم الاحتفاظ بسجلات الطلبات السابقة بشكل مجهول الهوية لأغراض قانونية ومالية.',
+        ]);
+    }
+
+    /**
+     * POST /api/v1/account-deletion-request
+     * مسار عام لاستقبال طلبات حذف الحساب من صفحة الويب (/delete-account)
+     */
+    public function requestDeletionPublic(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'phone_number' => ['required', 'string', 'regex:/^(010|011|012|015)[0-9]{8}$/'],
+            'reason'       => 'nullable|string|max:500',
+        ], [
+            'phone_number.regex' => 'من فضلك أدخل رقم موبايل مصري صحيح مكون من 11 رقم.',
+        ]);
+
+        $user = User::where('phone_number', $validated['phone_number'])->first();
+        if ($user) {
+            Log::info('Public account deletion requested', ['user_id' => $user->id]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'تم استلام طلب حذف الحساب بنجاح. سيتم مراجعة الطلب وحذف بياناتك الشخصية خلال 24 ساعة.',
         ]);
     }
 }

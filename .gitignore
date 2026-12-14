@@ -41,3 +41,9 @@ Thumbs.db
 .packages
 *.apk
 *.aab
+
+# Android Release Signing
+**/android/key.properties
+*.jks
+*.keystore
+

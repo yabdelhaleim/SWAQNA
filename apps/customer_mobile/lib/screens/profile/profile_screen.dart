@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
+import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
 import '../auth/phone_screen.dart';
 import '../favorites/favorites_screen.dart';
@@ -291,6 +292,19 @@ class ProfileScreen extends StatelessWidget {
                 );
               },
             ),
+            // حذف الحساب نهائياً
+            ListTile(
+              leading: const Icon(Icons.delete_forever_outlined, color: Colors.redAccent),
+              title: const Text(
+                'حذف الحساب',
+                style: TextStyle(
+                  color: Colors.redAccent,
+                  fontFamily: 'Cairo',
+                  fontSize: 15,
+                ),
+              ),
+              onTap: () => _confirmDeleteAccount(context, auth),
+            ),
             const Spacer(),
             const Text(
               'سوقنا — لقطة في كل حاجة ..',
@@ -306,6 +320,67 @@ class ProfileScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+void _confirmDeleteAccount(BuildContext context, AuthProvider auth) {
+  showDialog(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      backgroundColor: AppTheme.surface,
+      title: const Text(
+        'حذف الحساب نهائياً؟',
+        style: TextStyle(fontFamily: 'Cairo', color: Colors.redAccent),
+      ),
+      content: const Text(
+        'سيتم حذف بياناتك الشخصية وعناوينك المحفوظة والمفضلة وتسجيل خروجك فوراً.\n\nملاحظة: يتم الاحتفاظ بسجلات الطلبات والفواتير السابقة بشكل مجهول الهوية لأغراض قانونية ومالية.',
+        style: TextStyle(
+          fontFamily: 'Cairo',
+          color: AppTheme.textGrey,
+          fontSize: 13,
+          height: 1.5,
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx),
+          child: const Text('إلغاء', style: TextStyle(color: AppTheme.textGrey)),
+        ),
+        ElevatedButton(
+          onPressed: () async {
+            Navigator.pop(ctx);
+            try {
+              await ApiService.deleteAccount();
+              await auth.logout();
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('تم حذف حسابك وبياناتك الشخصية بنجاح'),
+                    backgroundColor: Colors.green,
+                  ),
+                );
+                Navigator.pushAndRemoveUntil(
+                  context,
+                  MaterialPageRoute(builder: (_) => const PhoneScreen()),
+                  (_) => false,
+                );
+              }
+            } catch (e) {
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(e.toString().replaceFirst('Exception: ', '')),
+                    backgroundColor: Colors.red,
+                  ),
+                );
+              }
+            }
+          },
+          style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+          child: const Text('تأكيد الحذف', style: TextStyle(fontFamily: 'Cairo')),
+        ),
+      ],
+    ),
+  );
 }
 
 class _ProfileTile extends StatelessWidget {
