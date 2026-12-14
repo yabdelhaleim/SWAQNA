@@ -4,6 +4,14 @@ namespace App\Http\Controllers\Api\v1\Merchant;
 
 use App\Enums\ActorType;
 use App\Enums\OrderStatus;
+use App\Enums\PaymentMethod;
+use App\Enums\TransactionType;
+use App\Enums\WalletType;
+use App\Models\LedgerEntry;
+use App\Models\LedgerTransaction;
+use App\Models\Wallet;
+use App\Services\FcmService;
+use Illuminate\Support\Facades\DB;
 use App\Enums\WalletType;
 use App\Events\OrderPlaced;
 use App\Events\OrderStatusUpdated;
@@ -111,6 +119,11 @@ class OrderController extends Controller
         // 🚀 بث تحديث حالة الطلب للعميل والمطعم في الوقت الفعلي
         event(new OrderStatusUpdated($order, 'تم قبول الطلب وجاري التحضير'));
         $order->customer?->notify(new OrderStatusNotification($order, 'PREPARING'));
+        FcmService::sendToUser(
+            $order->customer,
+            'طلبك قيد التحضير 🔥',
+            "المتجر قبل طلبك (#{$order->order_code}) وبدأ تحضيره الآن."
+        );
 
         return response()->json([
             'success' => true,
@@ -137,23 +150,57 @@ class OrderController extends Controller
             ], 422);
         }
 
-        $order->update([
-            'status'           => OrderStatus::REJECTED,
-            'rejection_reason' => $request->rejection_reason,
-            'cancelled_at'     => now(),
-        ]);
+        DB::transaction(function () use ($order, $request) {
+            $order->update([
+                'status'           => OrderStatus::REJECTED,
+                'rejection_reason' => $request->rejection_reason,
+                'cancelled_at'     => now(),
+            ]);
 
-        $order->statusHistory()->create([
-            'previous_status' => OrderStatus::PENDING,
-            'new_status'      => OrderStatus::REJECTED,
-            'actor_id'        => $request->user()->id,
-            'actor_type'      => ActorType::MERCHANT,
-            'reason'          => 'تم رفض الطلب: ' . $request->rejection_reason,
-        ]);
+            $order->statusHistory()->create([
+                'previous_status' => OrderStatus::PENDING,
+                'new_status'      => OrderStatus::REJECTED,
+                'actor_id'        => $request->user()->id,
+                'actor_type'      => ActorType::MERCHANT,
+                'reason'          => 'تم رفض الطلب: ' . $request->rejection_reason,
+            ]);
+
+            $pm = $order->payment_method instanceof PaymentMethod ? $order->payment_method->value : (string) $order->payment_method;
+            if ($pm === 'WALLET' && (float) $order->total_amount > 0 && $order->customer_id) {
+                $wallet = Wallet::where('user_id', $order->customer_id)
+                    ->where('wallet_type', WalletType::CUSTOMER)
+                    ->lockForUpdate()
+                    ->first();
+                if ($wallet) {
+                    $refundAmount = (float) $order->total_amount;
+                    $newBalance = (float) $wallet->balance + $refundAmount;
+                    $wallet->update(['balance' => $newBalance]);
+
+                    $tx = LedgerTransaction::create([
+                        'idempotency_key' => 'order_reject_refund_' . $order->id,
+                        'order_id' => $order->id,
+                        'transaction_type' => TransactionType::ORDER_REFUND,
+                        'description' => 'استرجاع مبلغ طلب مرفوض #' . $order->order_code,
+                        'created_by' => $request->user()->id,
+                    ]);
+                    LedgerEntry::create([
+                        'transaction_id' => $tx->id,
+                        'wallet_id' => $wallet->id,
+                        'amount' => $refundAmount,
+                        'balance_after' => $newBalance,
+                    ]);
+                }
+            }
+        });
 
         // 🚀 بث رفض الطلب للعميل فورا
         event(new OrderStatusUpdated($order, 'تم رفض الطلب: ' . $request->rejection_reason));
         $order->customer?->notify(new OrderStatusNotification($order, 'REJECTED', $request->rejection_reason));
+        FcmService::sendToUser(
+            $order->customer,
+            'تم رفض الطلب',
+            "نعتذر، تم رفض طلبك (#{$order->order_code}): {$request->rejection_reason}"
+        );
 
         return response()->json([
             'success' => true,
@@ -196,6 +243,11 @@ class OrderController extends Controller
         // 🚀 بث جهوزية الطلب للعميل والمندوب فورا
         event(new OrderStatusUpdated($order, 'الطلب جاهز للتسليم'));
         $order->customer?->notify(new OrderStatusNotification($order, 'READY'));
+        FcmService::sendToUser(
+            $order->customer,
+            'طلبك جاهز للتوصيل 🛵',
+            "طلبك (#{$order->order_code}) جاهز الآن وفي طريقه إليك."
+        );
 
         return response()->json([
             'success' => true,
@@ -257,6 +309,11 @@ class OrderController extends Controller
 
         event(new OrderStatusUpdated($order->fresh(), 'تم تسليم الطلب للعميل'));
         $order->customer?->notify(new OrderStatusNotification($order, 'DELIVERED'));
+        FcmService::sendToUser(
+            $order->customer,
+            'تم توصيل طلبك ✅',
+            "نتمنى لك تجربة رائعة مع طلبك (#{$order->order_code}) من سوقنا!"
+        );
 
         return response()->json([
             'success' => true,

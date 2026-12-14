@@ -2,11 +2,12 @@
 
 namespace App\Http\Controllers\Api\v1\Customer;
 
+use App\Enums\WalletType;
 use App\Http\Controllers\Controller;
+use App\Models\LedgerEntry;
 use App\Models\PlatformSetting;
 use App\Models\Wallet;
 use App\Models\WalletTopupRequest;
-use App\Models\WalletTransaction;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -20,8 +21,8 @@ class CustomerWalletController extends Controller
     {
         $user = $request->user();
         $wallet = Wallet::firstOrCreate(
-            ['user_id' => $user->id],
-            ['balance' => 0, 'pending_balance' => 0, 'total_earned' => 0, 'total_withdrawn' => 0]
+            ['user_id' => $user->id, 'wallet_type' => WalletType::CUSTOMER],
+            ['balance' => 0, 'locked_amount' => 0, 'currency' => 'EGP']
         );
 
         $topups = WalletTopupRequest::where('user_id', $user->id)
@@ -29,19 +30,28 @@ class CustomerWalletController extends Controller
             ->limit(20)
             ->get();
 
-        $transactions = WalletTransaction::where('wallet_id', $wallet->id)
+        $entries = LedgerEntry::with('transaction')
+            ->where('wallet_id', $wallet->id)
             ->orderByDesc('created_at')
             ->limit(30)
-            ->get();
+            ->get()
+            ->map(fn($entry) => [
+                'id'            => $entry->id,
+                'amount'        => (float) $entry->amount,
+                'balance_after' => (float) $entry->balance_after,
+                'type'          => $entry->transaction?->transaction_type?->value ?? 'TRANSACTION',
+                'description'   => $entry->transaction?->description ?? 'معاملة مالية',
+                'created_at'    => $entry->created_at?->toIso8601String(),
+            ]);
 
         return response()->json([
             'success' => true,
             'data' => [
                 'balance' => (float) $wallet->balance,
-                'vodafone_cash_number' => PlatformSetting::getValue('vodafone_cash_number', env('SWAQNA_VODAFONE_CASH', '')),
-                'instapay_address' => PlatformSetting::getValue('instapay_address', env('SWAQNA_INSTAPAY', '')),
+                'vodafone_cash_number' => PlatformSetting::getValue('vodafone_cash_number', ''),
+                'instapay_address' => PlatformSetting::getValue('instapay_address', ''),
                 'topup_requests' => $topups,
-                'transactions' => $transactions,
+                'transactions' => $entries,
             ],
         ]);
     }

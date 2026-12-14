@@ -10,7 +10,12 @@ class ApiService {
   static String? _token;
 
   static void setBaseUrl(String url) => _baseUrl = url;
-  static void setToken(String token) => _token = token;
+  static void setToken(String token) {
+    _token = token;
+    if (_pendingFcmToken != null && _pendingFcmToken!.isNotEmpty) {
+      saveFcmToken(_pendingFcmToken!);
+    }
+  }
   static void clearToken() => _token = null;
 
   // ─── HTTP Helpers ─────────────────────────────────────────────────────────
@@ -456,8 +461,12 @@ class ApiService {
     return (res['data'] as Map<String, dynamic>?) ?? {};
   }
 
-  /// حفظ FCM Token للإشعارات
+  static String? _pendingFcmToken;
+
+  /// حفظ FCM Token للإشعارات (أو تأجيله لحين تسجيل الدخول)
   static Future<void> saveFcmToken(String token) async {
+    _pendingFcmToken = token;
+    if (_token == null || _token!.isEmpty) return;
     try {
       await _post('/customer/fcm-token', {'fcm_token': token});
     } catch (_) {}

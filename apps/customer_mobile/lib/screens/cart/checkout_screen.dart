@@ -35,12 +35,24 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   String _selectedPaymentMethod = 'cash'; // 'cash' or 'wallet'
   double _deliveryFee = 15.0;
+  double? _walletBalance;
 
   @override
   void initState() {
     super.initState();
     _fetchAddresses();
     _fetchDeliveryFee();
+    _fetchWalletBalance();
+  }
+
+  Future<void> _fetchWalletBalance() async {
+    try {
+      final data = await ApiService.getWallet();
+      if (!mounted) return;
+      setState(() {
+        _walletBalance = (data['balance'] as num?)?.toDouble() ?? 0.0;
+      });
+    } catch (_) {}
   }
 
   Future<void> _fetchDeliveryFee() async {
@@ -293,7 +305,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: ChoiceChip(
-                      label: const Text('من المحفظة 💳', style: TextStyle(fontFamily: 'Cairo')),
+                      label: Text(
+                        _walletBalance != null
+                            ? 'المحفظة (${_walletBalance!.toStringAsFixed(0)} ج)'
+                            : 'من المحفظة 💳',
+                        style: const TextStyle(fontFamily: 'Cairo'),
+                      ),
                       selected: _selectedPaymentMethod == 'wallet',
                       onSelected: (_) => setState(() => _selectedPaymentMethod = 'wallet'),
                     ),

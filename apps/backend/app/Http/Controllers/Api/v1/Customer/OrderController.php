@@ -9,8 +9,12 @@ use App\Enums\PaymentMethod;
 use App\Events\OrderCancelled;
 use App\Events\OrderPlaced;
 use App\Http\Controllers\Controller;
+use App\Enums\TransactionType;
+use App\Enums\WalletType;
 use App\Models\Coupon;
 use App\Models\CouponUsage;
+use App\Models\LedgerEntry;
+use App\Models\LedgerTransaction;
 use App\Models\Merchant;
 use App\Models\ModifierItem;
 use App\Models\Order;
@@ -19,7 +23,6 @@ use App\Models\ProductVariant;
 use App\Models\PlatformSetting;
 use App\Models\User;
 use App\Models\Wallet;
-use App\Models\WalletTransaction;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -153,7 +156,10 @@ class OrderController extends Controller
         // إنشاء الطلب داخل transaction
         $order = DB::transaction(function () use ($user, $merchant, $validated, $orderItems, $subtotal, $deliveryFee, $discountAmount, $total, $appliedCoupon, $paymentMethod) {
             if ($paymentMethod === 'WALLET') {
-                $wallet = Wallet::where('user_id', $user->id)->lockForUpdate()->first();
+                $wallet = Wallet::where('user_id', $user->id)
+                    ->where('wallet_type', WalletType::CUSTOMER)
+                    ->lockForUpdate()
+                    ->first();
                 if (!$wallet || (float) $wallet->balance < $total) {
                     abort(response()->json([
                         'success' => false,
@@ -171,7 +177,7 @@ class OrderController extends Controller
                 'customer_phone'   => $user->phone_number ?? '',
                 'delivery_address' => $validated['delivery_address'],
                 'fulfillment_type' => DeliveryFulfillmentType::PLATFORM_DELIVERY,
-                'payment_method'   => $paymentMethod === 'WALLET' ? 'WALLET' : PaymentMethod::CASH_ON_DELIVERY,
+                'payment_method'   => $paymentMethod === 'WALLET' ? PaymentMethod::WALLET : PaymentMethod::CASH_ON_DELIVERY,
                 'subtotal_amount'  => $subtotal,
                 'delivery_fee'     => $deliveryFee,
                 'discount_amount'  => $discountAmount,
@@ -186,13 +192,18 @@ class OrderController extends Controller
             ]);
 
             if ($paymentMethod === 'WALLET' && isset($wallet)) {
-                WalletTransaction::create([
-                    'wallet_id' => $wallet->id,
+                $tx = LedgerTransaction::create([
+                    'idempotency_key' => 'order_pay_' . $order->id,
                     'order_id' => $order->id,
-                    'type' => 'ORDER_PAYMENT',
+                    'transaction_type' => TransactionType::ORDER_PAYMENT,
+                    'description' => 'دفع طلب رقم #' . $order->order_code,
+                    'created_by' => $user->id,
+                ]);
+                LedgerEntry::create([
+                    'transaction_id' => $tx->id,
+                    'wallet_id' => $wallet->id,
                     'amount' => -$total,
                     'balance_after' => (float) $wallet->balance,
-                    'description' => 'دفع طلب رقم #' . $order->order_code,
                 ]);
             }
 
@@ -315,18 +326,48 @@ class OrderController extends Controller
 
         $reason = $request->input('reason', 'تم الإلغاء بواسطة العميل');
 
-        $order->update([
-            'status'       => OrderStatus::CANCELLED,
-            'cancelled_at' => now(),
-        ]);
+        DB::transaction(function () use ($order, $user, $reason) {
+            $order->update([
+                'status'       => OrderStatus::CANCELLED,
+                'cancelled_at' => now(),
+            ]);
 
-        $order->statusHistory()->create([
-            'previous_status' => OrderStatus::PENDING,
-            'new_status'      => OrderStatus::CANCELLED,
-            'actor_id'        => $user->id,
-            'actor_type'      => ActorType::CUSTOMER,
-            'reason'          => $reason,
-        ]);
+            $order->statusHistory()->create([
+                'previous_status' => OrderStatus::PENDING,
+                'new_status'      => OrderStatus::CANCELLED,
+                'actor_id'        => $user->id,
+                'actor_type'      => ActorType::CUSTOMER,
+                'reason'          => $reason,
+            ]);
+
+            // استرجاع المبلغ للمحفظة إذا كان الطلب مدفوعاً من المحفظة
+            $pm = $order->payment_method instanceof PaymentMethod ? $order->payment_method->value : (string) $order->payment_method;
+            if ($pm === 'WALLET' && (float) $order->total_amount > 0) {
+                $wallet = Wallet::where('user_id', $user->id)
+                    ->where('wallet_type', WalletType::CUSTOMER)
+                    ->lockForUpdate()
+                    ->first();
+                if ($wallet) {
+                    $refundAmount = (float) $order->total_amount;
+                    $newBalance = (float) $wallet->balance + $refundAmount;
+                    $wallet->update(['balance' => $newBalance]);
+
+                    $tx = LedgerTransaction::create([
+                        'idempotency_key' => 'order_refund_' . $order->id,
+                        'order_id' => $order->id,
+                        'transaction_type' => TransactionType::ORDER_REFUND,
+                        'description' => 'استرجاع مبلغ طلب ملغي #' . $order->order_code,
+                        'created_by' => $user->id,
+                    ]);
+                    LedgerEntry::create([
+                        'transaction_id' => $tx->id,
+                        'wallet_id' => $wallet->id,
+                        'amount' => $refundAmount,
+                        'balance_after' => $newBalance,
+                    ]);
+                }
+            }
+        });
 
         // 🚀 بث إلغاء الطلب فورا للمطعم وللعميل عبر WebSocket
         event(new OrderCancelled($order, $reason, 'CUSTOMER'));

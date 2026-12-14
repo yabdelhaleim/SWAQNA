@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers\Api\v1\Admin;
 
+use App\Enums\TransactionType;
+use App\Enums\WalletType;
 use App\Http\Controllers\Controller;
+use App\Models\LedgerEntry;
+use App\Models\LedgerTransaction;
 use App\Models\PlatformSetting;
 use App\Models\Wallet;
 use App\Models\WalletTopupRequest;
-use App\Models\WalletTransaction;
 use App\Services\FcmService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -29,7 +32,7 @@ class AdminWalletTopupController extends Controller
 
     public function approve(Request $request, string $id): JsonResponse
     {
-        $topup = WalletTopupRequest::findOrFail($id);
+        $topup = WalletTopupRequest::with('user')->findOrFail($id);
         if ($topup->status !== 'PENDING') {
             return response()->json([
                 'success' => false,
@@ -37,27 +40,37 @@ class AdminWalletTopupController extends Controller
             ], 422);
         }
 
-        DB::transaction(function () use ($topup) {
-            $wallet = Wallet::where('user_id', $topup->user_id)->lockForUpdate()->first();
+        DB::transaction(function () use ($topup, $request) {
+            $wallet = Wallet::where('user_id', $topup->user_id)
+                ->where('wallet_type', WalletType::CUSTOMER)
+                ->lockForUpdate()
+                ->first();
+
             if (!$wallet) {
                 $wallet = Wallet::create([
                     'user_id' => $topup->user_id,
+                    'wallet_type' => WalletType::CUSTOMER,
                     'balance' => 0,
-                    'pending_balance' => 0,
-                    'total_earned' => 0,
-                    'total_withdrawn' => 0,
+                    'locked_amount' => 0,
+                    'currency' => 'EGP',
                 ]);
             }
 
             $newBalance = (float) $wallet->balance + (float) $topup->amount;
             $wallet->update(['balance' => $newBalance]);
 
-            WalletTransaction::create([
+            $tx = LedgerTransaction::create([
+                'idempotency_key' => 'topup_' . $topup->id,
+                'transaction_type' => TransactionType::WALLET_TOPUP,
+                'description' => 'شحن محفظة (' . ($topup->method === 'VODAFONE_CASH' ? 'فودافون كاش' : 'إنستاباي') . ') - ' . $topup->sender_phone_or_ref,
+                'created_by' => $request->user()?->id,
+            ]);
+
+            LedgerEntry::create([
+                'transaction_id' => $tx->id,
                 'wallet_id' => $wallet->id,
-                'type' => 'TOPUP',
                 'amount' => $topup->amount,
                 'balance_after' => $newBalance,
-                'description' => 'شحن محفظة (' . ($topup->method === 'VODAFONE_CASH' ? 'فودافون كاش' : 'إنستاباي') . ') - ' . $topup->sender_phone_or_ref,
             ]);
 
             $topup->update([
