@@ -1,4 +1,4 @@
-package com.hawadeet.customer_mobile
+package com.swaqna.app
 
 import io.flutter.embedding.android.FlutterActivity
 
