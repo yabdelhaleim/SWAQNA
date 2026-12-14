@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\CustomerAddress;
 use App\Models\ReelSave;
 use App\Models\User;
+use App\Services\OtpService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -93,20 +94,7 @@ class ProfileController extends Controller
      */
     public function destroy(Request $request): JsonResponse
     {
-        $user = $request->user();
-
-        DB::transaction(function () use ($user) {
-            CustomerAddress::where('user_id', $user->id)->delete();
-            ReelSave::where('user_id', $user->id)->delete();
-            $user->tokens()->delete();
-
-            $user->update([
-                'full_name'    => 'حساب محذوف',
-                'email'        => null,
-                'avatar_url'   => null,
-                'phone_number' => 'del_' . substr((string) $user->id, 0, 8) . '_' . time(),
-            ]);
-        });
+        $this->anonymizeUser($request->user());
 
         return response()->json([
             'success' => true,
@@ -116,26 +104,55 @@ class ProfileController extends Controller
 
     /**
      * POST /api/v1/account-deletion-request
-     * مسار عام لاستقبال طلبات حذف الحساب من صفحة الويب (/delete-account)
+     * مسار عام لاستقبال طلبات حذف الحساب من صفحة الويب (/delete-account) بعد التحقق من ملكية الرقم بـ OTP
      */
-    public function requestDeletionPublic(Request $request): JsonResponse
+    public function requestDeletionPublic(Request $request, OtpService $otpService): JsonResponse
     {
         $validated = $request->validate([
             'phone_number' => ['required', 'string', 'regex:/^(010|011|012|015)[0-9]{8}$/'],
+            'otp'          => 'required|string|min:4|max:8',
             'reason'       => 'nullable|string|max:500',
         ], [
             'phone_number.regex' => 'من فضلك أدخل رقم موبايل مصري صحيح مكون من 11 رقم.',
+            'otp.required'       => 'رمز التحقق (OTP) مطلوب لتأكيد ملكية الحساب.',
         ]);
+
+        try {
+            $otpService->verifyOtp($validated['phone_number'], $validated['otp']);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'رمز التحقق غير صحيح أو منتهي الصلاحية.',
+            ], 422);
+        }
 
         $user = User::where('phone_number', $validated['phone_number'])->first();
         if ($user) {
-            Log::info('Public account deletion requested', ['user_id' => $user->id]);
+            $this->anonymizeUser($user);
+            Log::info('Public account deletion executed via OTP', ['user_id' => $user->id]);
         }
 
         return response()->json([
             'success' => true,
-            'message' => 'تم استلام طلب حذف الحساب بنجاح. سيتم مراجعة الطلب وحذف بياناتك الشخصية خلال 24 ساعة.',
+            'message' => 'تم التحقق من ملكية الحساب وحذف بياناتك الشخصية بنجاح.',
         ]);
+    }
+
+    private function anonymizeUser(User $user): void
+    {
+        DB::transaction(function () use ($user) {
+            CustomerAddress::where('user_id', $user->id)->delete();
+            ReelSave::where('user_id', $user->id)->delete();
+            $user->tokens()->delete();
+
+            $user->update([
+                'full_name'    => 'حساب محذوف',
+                'email'        => null,
+                'avatar_url'   => null,
+                'fcm_token'    => null,
+                'phone_number' => 'del_' . substr((string) $user->id, 0, 8) . '_' . time(),
+            ]);
+        });
     }
 
     /**

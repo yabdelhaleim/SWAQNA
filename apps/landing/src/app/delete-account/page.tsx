@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Trash2, CheckCircle2, Phone, FileText, Loader2, ArrowRight } from "lucide-react";
+import { Trash2, CheckCircle2, Phone, FileText, Loader2, ArrowRight, ShieldCheck, KeyRound } from "lucide-react";
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL || "https://api.swaqna.remotelly1.site/api/v1";
@@ -11,18 +11,52 @@ const EGYPT_PHONE_REGEX = /^(010|011|012|015)[0-9]{8}$/;
 
 export default function DeleteAccountPage() {
   const [phone, setPhone] = useState("");
+  const [otp, setOtp] = useState("");
   const [reason, setReason] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
 
     const normalized = phone.replace(/\s+/g, "").replace(/^\+?20/, "0");
     if (!EGYPT_PHONE_REGEX.test(normalized)) {
       setErrorMsg("من فضلك أدخل رقم موبايل مصري صحيح مكون من 11 رقم.");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const res = await fetch(`${API_URL}/auth/send-otp`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({ phone: normalized }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data?.message || "تعذر إرسال رمز التحقق");
+      }
+      setOtpSent(true);
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : "تعذر الاتصال بالخادم");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleConfirmDelete = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg(null);
+
+    const normalized = phone.replace(/\s+/g, "").replace(/^\+?20/, "0");
+    if (!otp.trim()) {
+      setErrorMsg("من فضلك أدخل رمز التحقق (OTP).");
       return;
     }
 
@@ -36,15 +70,17 @@ export default function DeleteAccountPage() {
         },
         body: JSON.stringify({
           phone_number: normalized,
+          otp: otp.trim(),
           reason: reason.trim() || undefined,
         }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(data?.message || "حدث خطأ أثناء إرسال الطلب");
+        throw new Error(data?.message || "حدث خطأ أثناء تأكيد الحذف");
       }
       setSubmitted(true);
       setPhone("");
+      setOtp("");
       setReason("");
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : "تعذر الاتصال بالخادم");
@@ -86,13 +122,13 @@ export default function DeleteAccountPage() {
             <p className="font-bold text-[#FFB800]">ماذا يحدث عند حذف حسابك؟</p>
             <ul className="list-disc pr-5 space-y-1.5 text-xs sm:text-sm">
               <li>
-                <strong>البيانات التي يتم حذفها:</strong> الاسم، رقم الهاتف، البريد الإلكتروني، الصورة الشخصية، العناوين المحفوظة، المفضلة، وجميع جلسات الدخول النشطة.
+                <strong>البيانات التي يتم حذفها فوراً:</strong> الاسم، رقم الهاتف، البريد الإلكتروني، الصورة الشخصية، العناوين المحفوظة، المفضلة، رمز الإشعارات، وجميع جلسات الدخول النشطة.
               </li>
               <li>
-                <strong>البيانات التي يتم الاحتفاظ بها:</strong> سجلات الطلبات والفواتير السابقة بشكل مجهول الهوية (بدون ربطها بهويتك الشخصية) لأغراض قانونية وضريبية ومحاسبية لمدة تصل إلى 5 سنوات.
+                <strong>البيانات التي يتم الاحتفاظ بها:</strong> سجلات الطلبات والفواتير السابقة بشكل مجهول الهوية (بدون ربطها بهويتك الشخصية) لأغراض قانونية وضريبية ومحاسبية لمدة 5 سنوات وفقاً للقانون المصري.
               </li>
               <li>
-                يمكنك أيضاً حذف حسابك مباشرة وفورياً من داخل التطبيق عبر: <strong>الحساب ← حذف الحساب</strong>.
+                لحماية حسابك، يتطلب الحذف التحقق من ملكية رقم الهاتف عبر رمز OTP، أو يمكنك الحذف مباشرة من داخل التطبيق عبر: <strong>حسابي ← حذف الحساب</strong>.
               </li>
             </ul>
           </div>
@@ -101,14 +137,14 @@ export default function DeleteAccountPage() {
             <div className="py-8 text-center space-y-3">
               <CheckCircle2 className="w-12 h-12 text-[#26A69A] mx-auto" />
               <h2 className="text-lg font-bold text-white">
-                تم استلام طلب حذف الحساب بنجاح
+                تم التحقق من الملكية وحذف حسابك بنجاح
               </h2>
               <p className="text-sm text-[#A5B8B6]">
-                سيتم مراجعة الطلب وحذف بياناتك الشخصية خلال 24 ساعة.
+                تم حذف بياناتك الشخصية وإلغاء جميع جلسات الدخول النشطة.
               </p>
             </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-4">
+          ) : !otpSent ? (
+            <form onSubmit={handleSendOtp} className="space-y-4">
               {errorMsg && (
                 <div className="p-3 rounded-xl bg-[#D92D20]/15 border border-[#D92D20]/50 text-red-200 text-xs font-bold">
                   {errorMsg}
@@ -137,6 +173,51 @@ export default function DeleteAccountPage() {
                 </div>
               </div>
 
+              <button
+                type="submit"
+                disabled={submitting}
+                className="w-full py-3 rounded-xl bg-[#26A69A] hover:bg-[#1e8e82] text-white font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-60"
+              >
+                {submitting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>جاري إرسال رمز التحقق...</span>
+                  </>
+                ) : (
+                  <>
+                    <ShieldCheck className="w-4 h-4" />
+                    <span>إرسال رمز التحقق (OTP)</span>
+                  </>
+                )}
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={handleConfirmDelete} className="space-y-4">
+              {errorMsg && (
+                <div className="p-3 rounded-xl bg-[#D92D20]/15 border border-[#D92D20]/50 text-red-200 text-xs font-bold">
+                  {errorMsg}
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-bold text-[#CFE0DE] mb-1.5">
+                  رمز التحقق (OTP) المرسل إلى {phone} *
+                </label>
+                <div className="relative">
+                  <KeyRound className="w-4 h-4 text-[#6F8885] absolute right-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    required
+                    dir="ltr"
+                    inputMode="numeric"
+                    value={otp}
+                    onChange={(e) => setOtp(e.target.value.replace(/[^0-9]/g, ""))}
+                    placeholder="أدخل الرمز"
+                    className="w-full pr-9 pl-3 py-2.5 rounded-xl bg-[#0B1A19] border border-[#1F4441] text-white text-sm text-right focus:outline-none focus:border-[#26A69A]"
+                  />
+                </div>
+              </div>
+
               <div>
                 <label className="block text-xs font-bold text-[#CFE0DE] mb-1.5">
                   سبب الحذف (اختياري)
@@ -144,7 +225,7 @@ export default function DeleteAccountPage() {
                 <div className="relative">
                   <FileText className="w-4 h-4 text-[#6F8885] absolute right-3 top-3" />
                   <textarea
-                    rows={3}
+                    rows={2}
                     value={reason}
                     onChange={(e) => setReason(e.target.value)}
                     placeholder="اكتب سبب رغبتك في حذف الحساب..."
@@ -161,14 +242,21 @@ export default function DeleteAccountPage() {
                 {submitting ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>جاري إرسال الطلب...</span>
+                    <span>جاري تأكيد الحذف...</span>
                   </>
                 ) : (
-                  <span>إرسال طلب حذف الحساب</span>
+                  <span>تأكيد حذف الحساب نهائياً</span>
                 )}
               </button>
             </form>
           )}
+
+          <div className="pt-3 border-t border-[#1F4441] text-xs text-[#A5B8B6]">
+            للاستفسارات المتعلقة بالخصوصية وحذف البيانات، تواصل مع مسؤول الخصوصية عبر:{" "}
+            <a href="mailto:privacy@swaqna.remotelly1.site" className="text-[#26A69A] underline">
+              privacy@swaqna.remotelly1.site
+            </a>
+          </div>
         </div>
       </div>
     </div>
