@@ -31,6 +31,7 @@ export const AdminWalletTopupsView: React.FC<AdminWalletTopupsViewProps> = ({
   const [busyId, setBusyId] = useState<string | null>(null);
   const [vodafoneCash, setVodafoneCash] = useState("");
   const [instapay, setInstapay] = useState("");
+  const [deliveryFee, setDeliveryFee] = useState("15");
   const [savingSettings, setSavingSettings] = useState(false);
   const [settingsSaved, setSettingsSaved] = useState(false);
 
@@ -53,6 +54,9 @@ export const AdminWalletTopupsView: React.FC<AdminWalletTopupsViewProps> = ({
       if (settingsRes.ok && settingsJson.data) {
         setVodafoneCash(settingsJson.data.vodafone_cash_number || "");
         setInstapay(settingsJson.data.instapay_address || "");
+        if (settingsJson.data.delivery_fee !== undefined) {
+          setDeliveryFee(String(settingsJson.data.delivery_fee));
+        }
       }
     } finally {
       setLoading(false);
@@ -74,6 +78,7 @@ export const AdminWalletTopupsView: React.FC<AdminWalletTopupsViewProps> = ({
         body: JSON.stringify({
           vodafone_cash_number: vodafoneCash,
           instapay_address: instapay,
+          delivery_fee: Number(deliveryFee) || 0,
         }),
       });
       if (res.ok) {
@@ -140,7 +145,7 @@ export const AdminWalletTopupsView: React.FC<AdminWalletTopupsViewProps> = ({
             </span>
           )}
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label className="block text-xs text-souqna-text-secondary mb-1">
               رقم فودافون كاش
@@ -164,6 +169,21 @@ export const AdminWalletTopupsView: React.FC<AdminWalletTopupsViewProps> = ({
               value={instapay}
               onChange={(e) => setInstapay(e.target.value)}
               placeholder="swaqna@instapay"
+              className="w-full px-3 py-2 rounded-xl bg-souqna-base border border-souqna-border text-sm text-white text-right focus:outline-none focus:border-souqna-gold"
+            />
+          </div>
+          <div>
+            <label className="block text-xs text-souqna-text-secondary mb-1">
+              رسوم التوصيل (ج.م)
+            </label>
+            <input
+              type="number"
+              min="0"
+              step="1"
+              dir="ltr"
+              value={deliveryFee}
+              onChange={(e) => setDeliveryFee(e.target.value)}
+              placeholder="15"
               className="w-full px-3 py-2 rounded-xl bg-souqna-base border border-souqna-border text-sm text-white text-right focus:outline-none focus:border-souqna-gold"
             />
           </div>

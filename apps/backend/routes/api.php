@@ -243,4 +243,7 @@ Route::prefix('v1')->group(function () {
     // طلب حذف الحساب من صفحة الويب العامة (Public)
     Route::post('/account-deletion-request', [ProfileController::class, 'requestDeletionPublic']);
 
+    // إعدادات المنصة العامة للتطبيق (مثل رسوم التوصيل)
+    Route::get('/public-settings', [AdminWalletTopupController::class, 'getPaymentSettings']);
+
 });

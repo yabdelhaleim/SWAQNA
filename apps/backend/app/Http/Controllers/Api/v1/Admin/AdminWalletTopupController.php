@@ -102,6 +102,7 @@ class AdminWalletTopupController extends Controller
             'data' => [
                 'vodafone_cash_number' => PlatformSetting::getValue('vodafone_cash_number', ''),
                 'instapay_address' => PlatformSetting::getValue('instapay_address', ''),
+                'delivery_fee' => (float) PlatformSetting::getValue('delivery_fee', '15'),
             ],
         ]);
     }
@@ -111,14 +112,18 @@ class AdminWalletTopupController extends Controller
         $validated = $request->validate([
             'vodafone_cash_number' => 'nullable|string|max:30',
             'instapay_address' => 'nullable|string|max:120',
+            'delivery_fee' => 'nullable|numeric|min:0|max:500',
         ]);
 
         PlatformSetting::setValue('vodafone_cash_number', trim($validated['vodafone_cash_number'] ?? ''));
         PlatformSetting::setValue('instapay_address', trim($validated['instapay_address'] ?? ''));
+        if (isset($validated['delivery_fee'])) {
+            PlatformSetting::setValue('delivery_fee', (string) $validated['delivery_fee']);
+        }
 
         return response()->json([
             'success' => true,
-            'message' => 'تم حفظ أرقام التحويل بنجاح.',
+            'message' => 'تم حفظ الإعدادات بنجاح.',
         ]);
     }
 }

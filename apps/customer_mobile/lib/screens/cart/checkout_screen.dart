@@ -33,13 +33,25 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   double _discountAmount = 0.0;
   String? _couponDescription;
 
-  String _selectedPaymentMethod = 'cash'; // 'cash' or 'instapay_vodafone'
-  static const double _deliveryFee = 15.0;
+  String _selectedPaymentMethod = 'cash'; // 'cash' or 'wallet'
+  double _deliveryFee = 15.0;
 
   @override
   void initState() {
     super.initState();
     _fetchAddresses();
+    _fetchDeliveryFee();
+  }
+
+  Future<void> _fetchDeliveryFee() async {
+    try {
+      final data = await ApiService.getPublicSettings();
+      if (!mounted) return;
+      final fee = (data['delivery_fee'] as num?)?.toDouble();
+      if (fee != null) {
+        setState(() => _deliveryFee = fee);
+      }
+    } catch (_) {}
   }
 
   Future<void> _fetchAddresses() async {

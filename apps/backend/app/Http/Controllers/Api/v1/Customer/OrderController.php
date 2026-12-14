@@ -16,6 +16,7 @@ use App\Models\ModifierItem;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\PlatformSetting;
 use App\Models\User;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
@@ -116,7 +117,7 @@ class OrderController extends Controller
             ];
         }
 
-        $deliveryFee = 15.00; // ثابت مؤقتاً
+        $deliveryFee = (float) PlatformSetting::getValue('delivery_fee', '15');
         $discountAmount = 0.00;
         $appliedCoupon = null;
 

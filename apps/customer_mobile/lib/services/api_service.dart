@@ -450,6 +450,12 @@ class ApiService {
     return res['data'] as Map<String, dynamic>;
   }
 
+  /// جلب إعدادات المنصة العامة (مثل رسوم التوصيل)
+  static Future<Map<String, dynamic>> getPublicSettings() async {
+    final res = await _get('/public-settings');
+    return (res['data'] as Map<String, dynamic>?) ?? {};
+  }
+
   /// إرسال طلب شحن محفظة (فودافون كاش / إنستاباي)
   static Future<Map<String, dynamic>> requestWalletTopup({
     required double amount,
