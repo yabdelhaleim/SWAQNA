@@ -174,6 +174,32 @@ export const AdminOrdersView: React.FC<AdminOrdersViewProps> = ({
                   <p className="text-xs text-souqna-text-muted truncate">
                     الأصناف: {order.items_summary} ({order.items_count} قطع)
                   </p>
+                  <div className="flex flex-wrap items-center gap-2 pt-1.5">
+                    <a
+                      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(order.delivery_address)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[11px] font-bold hover:bg-emerald-500/25"
+                    >
+                      <MapPin className="w-3 h-3" />
+                      <span>خريطة العميل</span>
+                    </a>
+                    <a
+                      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(order.store_name)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-400 border border-amber-500/30 text-[11px] font-bold hover:bg-amber-500/25"
+                    >
+                      <MapPin className="w-3 h-3" />
+                      <span>خريطة المتجر</span>
+                    </a>
+                    <a
+                      href={`tel:${order.customer_phone}`}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-500/15 text-blue-400 border border-blue-500/30 text-[11px] font-bold hover:bg-blue-500/25"
+                    >
+                      <span>اتصال: {order.customer_phone}</span>
+                    </a>
+                  </div>
                 </div>
               </div>
 
